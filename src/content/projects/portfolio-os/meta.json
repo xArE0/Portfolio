@@ -1,8 +1,15 @@
 {
   "name": "portfolio-os",
-  "description": "Interactive Windows 11 desktop simulation portfolio. Drag/resize/minimize/maximize windows, customize background theme, run terminal commands, write notes, and browse projects dynamically.",
-  "technologies": ["React.js", "TypeScript", "Tailwind CSS", "Vite", "HTML5/CSS3"],
-  "githubUrl": "https://github.com",
+  "title": "PortfolioOS",
+  "description": "The previous version of this site: a Windows 11-style desktop in the browser with draggable windows, a working terminal, an Android-style mobile shell, ten arcade games and twenty-odd hidden secrets.",
+  "technologies": [
+    "React.js",
+    "TypeScript",
+    "Tailwind CSS",
+    "Vite",
+    "HTML5/CSS3"
+  ],
+  "githubUrl": "https://github.com/xArE0/Portfolio",
   "liveUrl": "https://example.com",
   "order": 3
 }

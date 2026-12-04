@@ -6,11 +6,15 @@ export interface MediaFile {
 
 export interface ProjectMeta {
   name: string;
+  /** Display name; falls back to `name`. */
+  title?: string;
   description: string;
   technologies?: string[];
   githubUrl?: string;
   liveUrl?: string;
   order?: number;
+  /** Drafts are kept in the repo but not shown on the site. */
+  draft?: boolean;
 }
 
 export interface AchievementMeta {
@@ -92,8 +96,21 @@ const achievementMedia = import.meta.glob(
 let projectsCache: ProjectItem[] | null = null;
 let achievementsCache: AchievementItem[] | null = null;
 
+/** Bare domains such as https://github.com or example.com are placeholders, not links. */
+export function realUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  try {
+    const { hostname, pathname } = new URL(url);
+    if (/(^|\.)example\.(com|org|net)$/.test(hostname)) return undefined;
+    if (pathname === '/' || pathname === '') return undefined;
+    return url;
+  } catch {
+    return undefined;
+  }
+}
+
 export const loadProjects = () =>
-  (projectsCache ??= buildItems('content/projects/', projectMeta, projectMedia));
+  (projectsCache ??= buildItems('content/projects/', projectMeta, projectMedia).filter(p => !p.meta.draft));
 
 export const loadAchievements = () =>
   (achievementsCache ??= buildItems('content/achievements/', achievementMeta, achievementMedia));
