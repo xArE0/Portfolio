@@ -28,7 +28,7 @@ export function trailX(progress: number) {
 }
 
 /** How far a stop drifts while its text is on screen, in stops. */
-const DRIFT = 0.12;
+const DRIFT = 0.06;
 
 export interface Span {
   top: number;

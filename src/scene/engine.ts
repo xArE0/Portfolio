@@ -15,7 +15,8 @@ const FONT = '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sa
 
 /** Character height in CSS pixels. Bigger screens get more characters, not bigger ones. */
 const CHAR_PX = { phone: 7, desk: 9 };
-const MAX_DPR = 2;
+/** Sharpest drawing scale, by how many times the grid has been coarsened. */
+const MAX_DPR = [2, 2, 1.5, 1];
 const SLOWEST_FRAME = 30;
 
 export interface SceneOptions {
@@ -27,10 +28,13 @@ export interface SceneOptions {
 }
 
 export interface Scene {
-  /** Where the climb should be, 0 to 6. */
-  go: (progress: number) => void;
+  /**
+   * Where the climb should be, 0 to 6, and how far down the canvas (CSS pixels)
+   * the trail may sit before a text card would cover the @.
+   */
+  go: (progress: number, floor?: number) => void;
   /** Go there at once, with no walk. */
-  jump: (progress: number) => void;
+  jump: (progress: number, floor?: number) => void;
   setStill: (still: boolean) => void;
   stats: () => { cols: number; rows: number; frame: number };
   destroy: () => void;
@@ -140,6 +144,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
   let width = 0, height = 0, dpr = 1, cw = 1, ch = 1, cols = 1, rows = 1;
   let coarser = 0;
   let wanted = 0, at = 0, last = 0, drawn = 0, clock = 20, frame = 16, slow = 0, raf = 0, moving = 0;
+  let floor = Infinity, lift = 0;
   let intro = still ? 1 : 0, wind = 0.2, breeze = 0.2;
   const meteors: { x: number; y: number; age: number; wait: number; tail: number }[] = [];
 
@@ -157,7 +162,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
   const measure = () => {
     width = canvas.clientWidth || innerWidth;
     height = canvas.clientHeight || innerHeight;
-    dpr = Math.min(devicePixelRatio || 1, MAX_DPR);
+    dpr = Math.min(devicePixelRatio || 1, MAX_DPR[coarser]);
     const px = (width < 640 ? CHAR_PX.phone : CHAR_PX.desk) * 1.22 ** coarser;
     ch = Math.max(6, Math.round(px * dpr));
     cw = Math.max(4, Math.round(ch * 0.58));
@@ -174,16 +179,24 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     upload(atlas, drawAtlas(cw, ch));
   };
 
-  const paint = () => {
+  const frameOf = (step: number) => {
     const aspect = (cols * cw) / (rows * ch);
     const zoom = aspect < 0.75 ? 1.22 : aspect < 1.1 ? 1.1 : 1;
+    const ground = 0.215 + (aspect < 0.95 ? 0.14 : 0.075) * (1 - smoothstep(0, 1, step));
+    // a share of the screen height
+    const wantLift = Math.min(0.45, Math.max(0, 1 - floor / height - ground));
+    return { aspect, zoom, ground, wantLift };
+  };
+
+  const paint = () => {
+    const { aspect, zoom, ground } = frameOf(at);
     const half = (aspect * zoom) / 2;
     const step = at;
-    const wide = smoothstep(1.05, 1.5, aspect);
-    // the @ stands in the middle at both ends and gives the text its side in between
-    const lean = half * 0.36 * wide * smoothstep(0.25, 1, step) * (1 - smoothstep(5.2, 6, step));
+    const wide = smoothstep(1.2, 1.5, aspect);
+    // beside a text column the @ keeps to the open half of the screen
+    const lean = half * 0.36 * wide * smoothstep(0.25, 1, step);
     const x = trailX(step);
-    const groundY = (0.215 + (aspect < 0.95 ? 0.14 : 0.075) * (1 - smoothstep(0, 1, step))) * zoom;
+    const groundY = ground * zoom;
     const headY = groundY + 0.03;
     const stride = moving * Math.abs(Math.sin(x * 60)) * 0.006;
 
@@ -202,6 +215,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     gl.uniform1f(u.uSpread, Math.min(1, half / 0.86));
     gl.uniform1f(u.uMoon, moonPhase(Date.now()).phase);
     gl.uniform1f(u.uGroundY, groundY);
+    gl.uniform1f(u.uLift, lift * zoom);
     gl.uniform1f(u.uBuilt, options.windows);
     gl.uniform2f(u.uCam, x - lean, groundHeight(x));
     gl.uniform2f(u.uHead, lean, headY);
@@ -231,7 +245,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     gl.uniform2f(t.uGrid, cols, rows);
     const unit = (rows * ch) / zoom;
     const size = Math.max(15 * dpr, unit * 0.026);
-    gl.uniform4f(t.uAt, (cols * cw) / 2 + lean * unit, (headY + stride) * unit, size, size);
+    gl.uniform4f(t.uAt, (cols * cw) / 2 + lean * unit, (headY + stride + lift * zoom) * unit, size, size);
     const blink = still || intro > 0.3 || Math.floor(clock * 2.2) % 2 === 0 ? 1 : 0.15;
     gl.uniform1f(t.uAtShown, blink);
     gl.uniform1f(t.uDawn, smoothstep(5.2, 6, step));
@@ -241,7 +255,8 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
     const gap = now - last;
-    const travel = Math.abs(wanted - at) > 0.0005;
+    const { wantLift } = frameOf(at);
+    const travel = Math.abs(wanted - at) > 0.0005 || Math.abs(wantLift - lift) > 0.001;
     // 30 frames a second is plenty for snow; walking gets the full rate
     if (!travel && now - drawn < SLOWEST_FRAME && intro >= 1) return;
     last = now;
@@ -251,6 +266,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     const before = at;
     at += (wanted - at) * Math.min(1, dt * 7);
     if (Math.abs(wanted - at) < 0.0004) at = wanted;
+    lift += (wantLift - lift) * Math.min(1, dt * 14);
     moving += ((Math.abs(at - before) > 0.0004 ? 1 : 0) - moving) * Math.min(1, dt * 8);
     wind += (breeze + 0.15 * Math.sin(clock * 0.31) - wind) * Math.min(1, dt * 1.4);
     for (const s of meteors) {
@@ -276,6 +292,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     cancelAnimationFrame(raf);
     if (still) {
       at = wanted = Math.round(wanted);
+      lift = frameOf(at).wantLift;
       intro = 1;
       moving = 0;
       paint();
@@ -326,12 +343,17 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
   run();
 
   return {
-    go: progress => {
+    go: (progress, limit = Infinity) => {
       wanted = Math.min(STOP_X.length - 1, Math.max(0, progress));
-      if (still && Math.round(wanted) !== at) run();
+      const moved = Math.abs(limit - floor) > 1;
+      floor = limit;
+      if (still && (Math.round(wanted) !== at || moved)) run();
     },
-    jump: progress => {
+    jump: (progress, limit = Infinity) => {
       at = wanted = Math.min(STOP_X.length - 1, Math.max(0, progress));
+      floor = limit;
+      lift = frameOf(at).wantLift;
+      if (still) at = wanted = Math.round(wanted);
       intro = progress > 0.05 ? 1 : intro;
       paint();
     },

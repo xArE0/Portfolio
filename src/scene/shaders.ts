@@ -16,6 +16,7 @@ precision highp int;
 
 uniform vec2 uGrid;
 uniform float uAspect, uZoom, uTime, uStep, uIntro, uWind, uSpread, uMoon, uGroundY, uBuilt;
+uniform float uLift;    // how far a text card has pushed the picture up
 uniform vec2 uCam;      // world position of the middle of the screen, on the trail
 uniform vec2 uHead;     // the @, in screen units
 uniform vec4 uMeteor[4]; // x, y, age, length
@@ -65,7 +66,7 @@ vec3 zenith, horizon, hazeCol, moonCol;
 
 void hour() {
   dusk = 1.0 - smoothstep(0.2, 1.9, uStep);
-  storm = smoothstep(3.3, 3.9, uStep) * (1.0 - smoothstep(4.0, 4.3, uStep));
+  storm = smoothstep(3.3, 3.9, uStep) * (1.0 - smoothstep(3.99, 4.26, uStep));
   dawn = smoothstep(5.15, 6.0, uStep);
   high = smoothstep(2.6, 3.7, uStep);
   zenith = mix(vec3(0.030, 0.045, 0.150), vec3(0.085, 0.070, 0.250), dusk);
@@ -76,14 +77,14 @@ void hour() {
   horizon = mix(horizon, vec3(1.000, 0.700, 0.400), dawn);
   hazeCol = mix(vec3(0.080, 0.170, 0.270), vec3(0.420, 0.210, 0.360), dusk);
   hazeCol = mix(hazeCol, vec3(0.260, 0.320, 0.390), storm);
-  hazeCol = mix(hazeCol, vec3(0.960, 0.640, 0.520), dawn);
+  hazeCol = mix(hazeCol, vec3(0.900, 0.540, 0.540), dawn);
   moonCol = mix(vec3(0.700, 0.800, 1.000), vec3(1.000, 0.740, 0.500), dawn);
 }
 
 // ---------- sky ----------
 void sky(vec2 P, float hz) {
   float up = sat((P.y - hz) / (uZoom - hz));
-  vec3 mid = mix(mix(vec3(0.045, 0.100, 0.240), vec3(0.400, 0.170, 0.400), dusk), vec3(0.780, 0.480, 0.580), dawn);
+  vec3 mid = mix(mix(vec3(0.045, 0.100, 0.240), vec3(0.400, 0.170, 0.400), dusk), vec3(0.860, 0.470, 0.540), dawn);
   mid = mix(mid, vec3(0.210, 0.260, 0.330), storm);
   vec3 c = mix(horizon, mid, smoothstep(0.0, 0.28, up));
   c = mix(c, zenith, smoothstep(0.2, 0.95, up));
@@ -122,6 +123,7 @@ void sky(vec2 P, float hz) {
 
   // moon, with tonight's real phase
   vec2 mp = vec2(mix(-0.55, 0.40, smoothstep(0.0, 5.4, uStep)) * uSpread, (0.80 - 0.18 * smoothstep(4.6, 5.8, uStep)) * uZoom);
+  mp.y = min(mp.y, uZoom - uLift * 0.62 - 0.17 * step(0.001, uLift));
   float r = 0.062, d = length(P - mp), shown = (1.0 - 0.92 * storm) * (1.0 - 0.75 * dawn);
   col += moonCol * (0.42 * exp(-max(0.0, d - r) * 7.0) + 0.10 * exp(-d * 2.2)) * shown * (0.35 + 0.65 * abs(sin(3.14159 * uMoon)));
   if (d < r) {
@@ -144,10 +146,12 @@ void sky(vec2 P, float hz) {
 
   // sunrise
   if (dawn > 0.0) {
-    vec2 sp = vec2(0.34 * uSpread, hz + mix(-0.10, 0.075, smoothstep(5.35, 6.0, uStep)));
+    vec2 sp = vec2(uHead.x + 0.17 * uSpread, hz + mix(-0.05, 0.155, smoothstep(5.35, 6.0, uStep)));
     vec2 v = P - sp; float sd = length(v), an = atan(v.y, v.x);
     float ray = pow(n1(an * 9.0 + uTime * 0.05) * n1(an * 23.0 - uTime * 0.03 + 40.0), 1.2);
-    col += dawn * (vec3(1.0, 0.62, 0.25) * 0.75 * exp(-sd * 4.2) + vec3(1.0, 0.72, 0.42) * ray * 0.75 * exp(-sd * 1.5));
+    col = mix(col, vec3(1.00, 0.60, 0.34), dawn * sat(1.05 * exp(-sd * 3.4)));
+    col = mix(col, vec3(1.00, 0.86, 0.56), dawn * sat(1.1 * exp(-sd * 8.0)));
+    col = mix(col, vec3(1.00, 0.74, 0.50), dawn * sat(1.25 * ray * exp(-sd * 1.7)));
     ink = max(ink, dawn * (0.95 * exp(-sd * 3.0) + 0.5 * ray * exp(-sd * 1.4)));
     if (ray * exp(-sd * 1.2) > 0.16 && sd < 1.1) { fam = STROKE; float k = mod(an + 0.3927, 3.14159) / 0.7854; arg = floor(k); }
     if (sd < 0.052) put(mix(col, vec3(1.0, 0.97, 0.84), dawn), 1.0, RAMP, 0.0);
@@ -186,9 +190,11 @@ void peaks(vec2 P, float base) {
   vec3 ice = mix(vec3(0.090, 0.150, 0.350), vec3(0.660, 0.780, 0.960), light);
   // last and first light on the tops
   float glow = max(dusk * 0.9 * smoothstep(0.10, 0.45, q.y), dawn * smoothstep(-0.02, 0.25, q.y));
-  vec3 warm = mix(vec3(1.000, 0.480, 0.400), vec3(1.000, 0.780, 0.470), dawn);
+  vec3 warm = mix(vec3(1.000, 0.480, 0.400), vec3(1.000, 0.640, 0.430), dawn);
   ice = mix(ice, warm * (0.30 + 0.85 * light), glow * 0.85);
   rock = mix(rock, warm * (0.16 + 0.40 * light), glow * 0.6);
+  ice = mix(ice, mix(vec3(0.300, 0.250, 0.500), vec3(1.000, 0.760, 0.560), light), dawn * 0.75);
+  rock = mix(rock, mix(vec3(0.200, 0.160, 0.360), vec3(0.720, 0.420, 0.400), light), dawn * 0.75);
   vec3 c = mix(rock, ice, snow);
   float haze = sat(smoothstep(0.26, -0.02, q.y) * 0.85 + 0.16 * back);
   c = mix(c, hazeCol, max(haze, 0.75 * storm));
@@ -347,7 +353,7 @@ void trail(vec2 w, vec2 P) {
   vec3 earth = mix(vec3(0.050, 0.070, 0.110), vec3(0.180, 0.190, 0.200), tex) + stone * vec3(0.10, 0.10, 0.13);
   earth = mix(earth, vec3(0.13, 0.08, 0.15) + 0.16 * tex, dusk * 0.6);
   vec3 drift = mix(vec3(0.150, 0.230, 0.420), vec3(0.720, 0.830, 1.000), sat(0.15 + 0.9 * tex - d * 1.8));
-  drift = mix(drift, mix(vec3(0.42, 0.34, 0.60), vec3(1.00, 0.86, 0.72), sat(1.1 * tex + 0.25 - d * 2.0)), dawn);
+  drift = mix(drift, mix(vec3(0.42, 0.34, 0.60), vec3(1.00, 0.80, 0.66), sat(1.2 * tex + 0.10 - d * 2.0)), dawn);
   vec3 c = mix(earth, drift, snow);
   float k = mix(0.18 + 0.35 * tex + 0.2 * stone, 0.25 + 0.6 * tex, snow) * (1.0 - 0.5 * sat(d * 3.0));
   // worn path along the crest
@@ -391,7 +397,7 @@ void flags(vec2 w, float L) {
 }
 
 void stone(vec2 w, float L) {
-  vec2 c = vec2(2.70, ground(2.70) - 0.012);
+  vec2 c = vec2(2.575, ground(2.575) - 0.008);
   vec2 p = w - c;
   p.x += p.y * 0.05;
   vec2 b = vec2(0.115 - 0.10 * max(0.0, p.y - 0.12), 0.195);
@@ -405,19 +411,239 @@ void stone(vec2 w, float L) {
   else if (abs(p.y - 0.105) < 0.040 && abs(p.x) < 0.095) { col *= 0.42; ink = 0.18; }
 }
 
-/*STOPS*/
+// ---------- 2 · the chautara, a stone seat under a fig tree ----------
+void chautara(vec2 w) {
+  float cx = 4.59, gy = ground(cx);
+  vec2 p = w - vec2(cx, gy);
+  if (abs(p.x) > 0.55 || p.y > 0.75) return;
+  vec2 lampA = vec2(-0.13, 0.225), lampB = vec2(0.15, 0.255);
+  float swing = 0.008 * sin(uTime * 1.1);
+  lampA.x += swing; lampB.x -= swing;
+  float glow = exp(-dot(p - lampA, p - lampA) * 48.0) + exp(-dot(p - lampB, p - lampB) * 48.0);
+  col += vec3(1.00, 0.58, 0.22) * glow * 0.20;
+
+  // trunk, wound out of several stems
+  float th = sat(p.y / 0.36), wide = mix(0.052, 0.030, smoothstep(0.0, 0.45, th)) + 0.05 * exp(-th * 16.0) + 0.05 * smoothstep(0.65, 1.0, th);
+  float bend = 0.018 * sin(p.y * 13.0);
+  if (p.y > 0.0 && p.y < 0.36 && abs(p.x - bend) < wide) {
+    float k = (p.x - bend) / wide, cord = 0.5 + 0.5 * sin(k * 9.0 + p.y * 34.0);
+    float b = 0.18 + 0.28 * cord + 0.60 * glow + 0.22 * sat(-k);
+    put(mix(vec3(0.085, 0.065, 0.100), vec3(0.720, 0.500, 0.350), b), 0.35 + 0.45 * b, STROKE, cord > 0.75 ? UP : k < 0.0 ? RISE : FALL);
+  }
+  // crown: heaps of leaves, lit cold from above and warm from the lamps
+  float best = -1.0; vec2 heart = vec2(0.0);
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i), a = fi * 2.4;
+    vec2 c = vec2(cos(a) * 0.036 * fi * 0.92, 0.455 + sin(a) * 0.0165 * fi) + vec2(0.0, 0.004 * sin(uTime * 0.8 + fi));
+    float r = 0.105 + 0.035 * h1(fi + 3.0);
+    float d = r - length((p - c) * vec2(0.88, 1.12)) + 0.045 * (fbm(p * 24.0 + fi) - 0.5);
+    if (d > 0.0) { best = d; heart = p - c; }
+  }
+  if (best > 0.0) {
+    float leaf = n2(p * vec2(95.0, 78.0) + vec2(uTime * 0.35, 0.0)), clump = fbm(p * 17.0);
+    float top = sat(0.42 + heart.y * 5.5 - heart.x * 2.0);
+    float b = sat(0.10 + 0.55 * top * clump * 1.5 + 0.30 * (leaf - 0.4));
+    vec3 c = mix(vec3(0.025, 0.070, 0.080), vec3(0.300, 0.620, 0.420), b);
+    c += vec3(0.85, 0.55, 0.16) * glow * (0.35 + 0.8 * leaf);
+    put(c, 0.28 + 0.62 * sat(b + 0.5 * glow * leaf), leaf > 0.70 ? RAMP : STROKE, leaf > 0.35 ? (heart.x < 0.0 ? RISE : FALL) : (heart.x < 0.0 ? FALL : RISE));
+  }
+  // hanging roots
+  float rx = p.x * 46.0, rid = floor(rx), rl = 0.10 + 0.15 * h1(rid + 9.0);
+  if (h1(rid + 31.0) > 0.52 && abs(p.x) < 0.21 && abs(p.x) > 0.05 && abs(fract(rx) - 0.5) < 0.16 && p.y < 0.40 && p.y > 0.40 - rl && best <= 0.0)
+    put(vec3(0.24, 0.30, 0.24) + vec3(0.55, 0.35, 0.12) * glow, 0.5, STROKE, UP);
+  // stone steps
+  for (int i = 0; i < 2; i++) {
+    float hw = i == 0 ? 0.255 : 0.175, y0 = i == 0 ? -0.045 : 0.032, y1 = i == 0 ? 0.032 : 0.074;
+    if (abs(p.x) < hw && p.y > y0 && p.y < y1) {
+      float rowy = floor((p.y - y0) / 0.021), brick = fract(p.x * 13.0 + rowy * 0.5);
+      float b = 0.24 + 0.30 * h2(vec2(floor(p.x * 13.0 + rowy * 0.5), rowy)) + 0.75 * glow + 0.35 * smoothstep(0.012, 0.0, y1 - p.y);
+      put(mix(vec3(0.070, 0.085, 0.150), vec3(0.560, 0.530, 0.560), b) + vec3(0.30, 0.15, 0.03) * glow, 0.28 + 0.5 * b, brick < 0.10 ? STROKE : y1 - p.y < 0.012 ? DASH : RAMP, UP);
+    }
+  }
+  // lamps
+  for (int i = 0; i < 2; i++) {
+    vec2 o = i == 0 ? lampA : lampB, v = p - o;
+    if (abs(v.x) < 0.004 && v.y > 0.0 && p.y < 0.40) put(vec3(0.50, 0.36, 0.26), 0.5, STROKE, UP);
+    float d = length(v * vec2(1.0, 0.72));
+    if (d < 0.020) put(mix(vec3(1.00, 0.52, 0.16), vec3(1.00, 0.95, 0.74), smoothstep(0.020, 0.004, d)), 0.95, RAMP, 0.0);
+  }
+  // fireflies
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i);
+    vec2 f = vec2(sin(uTime * (0.21 + 0.03 * fi) + fi * 2.1) * 0.42, 0.13 + 0.13 * sin(uTime * (0.33 + 0.02 * fi) + fi * 4.0) + 0.02 * fi);
+    float d = length(p - f), pulse = smoothstep(0.1, 0.9, sin(uTime * 1.4 + fi * 1.9) * 0.5 + 0.5);
+    col += vec3(0.60, 0.85, 0.25) * 0.35 * pulse * exp(-d * 65.0);
+    if (d < 0.006) put(vec3(0.86, 1.00, 0.52), 0.5 + 0.5 * pulse, DOT, 0.0);
+  }
+}
+
+// ---------- 3 · the hillside town ----------
+float townHill(float x) {
+  return uGroundY + 0.075 + 0.54 * exp(-pow((x - 0.16) / 0.80, 2.0)) + 0.030 * sin(x * 5.0 + 1.0) + 0.10 * smoothstep(0.6, 1.8, x) - 0.60 * smoothstep(3.25, 3.85, uStep);
+}
+
+void town(vec2 P) {
+  if (uStep < 1.6 || uStep > 4.4) return;
+  float par = 0.82, x = P.x + (uCam.x - 6.6) * par;
+  float hill = townHill(x), e = hill - P.y;
+  // chimney smoke
+  float smoke = fbm(vec2(x * 9.0 - uTime * 0.10, P.y * 7.0 - uTime * 0.16)) * smoothstep(0.22, 0.0, abs(e + 0.09)) * smoothstep(1.1, 0.5, abs(x));
+  if (e < 0.0) {
+    if (smoke > 0.34) { col = mix(col, vec3(0.38, 0.44, 0.60), (smoke - 0.34) * 1.3); ink = max(ink, 0.35); }
+    return;
+  }
+  vec3 night = mix(vec3(0.070, 0.105, 0.210), vec3(0.030, 0.045, 0.105), sat(e * 1.8));
+  float scrub = fbm(vec2(x * 21.0, e * 40.0));
+  put(night * (0.8 + 0.7 * scrub) + moonCol * 0.13 * smoothstep(0.02, 0.0, e), 0.16 + 0.30 * scrub, STROKE, scrub > 0.55 ? RISE : FALL);
+
+  vec2 size = vec2(0.098, 0.080);
+  float opened = smoothstep(2.40, 2.96, uStep), warm = 0.0;
+  int lit = int(min(uBuilt, 6.0));
+  vec2 lots[6]; float ons[6];
+  for (int i = 0; i < 6; i++) { lots[i] = vec2(-99.0); ons[i] = 0.0; }
+  for (int i = 0; i < lit; i++) {
+    float fi = float(i), r = 2.0 + mod(fi * 2.0, 5.0);
+    float at = uHead.x * (1.0 - par) + (mod(fi, 2.0) < 0.5 ? 0.19 : -0.17) * (1.0 + 0.5 * floor(fi * 0.5)) * mix(0.55, 1.0, uSpread);
+    float l = floor(at / size.x + 0.37 * r);
+    lots[i] = vec2(l, r);
+    ons[i] = smoothstep(0.0, 0.35, opened * (1.05 + 0.25 * fi) - 0.25 * fi);
+    float cx = (l + 0.5 - 0.37 * r) * size.x;
+    vec2 v = vec2(x, P.y) - vec2(cx, townHill(cx) - (r + 0.65) * size.y);
+    warm += ons[i] * exp(-dot(v * vec2(0.8, 1.0), v * vec2(0.8, 1.0)) * 60.0);
+  }
+  float first = floor(e / size.y) - 2.0;
+  for (int j = 0; j < 5; j++) {
+    float row = first + float(j);
+    if (row < 0.0 || row > 9.0) continue;
+    float lot = floor(x / size.x + 0.37 * row), cx = (lot + 0.5 - 0.37 * row) * size.x;
+    float base = townHill(cx) - (row + 1.0) * size.y;
+    vec2 f = vec2((x - cx) / size.x + 0.5, (P.y - base) / size.y);
+    if (f.y < 0.0 || f.y > 1.05) continue;
+    float own = 0.0, mine = 0.0;
+    for (int i = 0; i < lit; i++) if (lots[i] == vec2(lot, row)) { own = ons[i]; mine = 1.0; }
+    float seed = h2(vec2(lot, row) + 13.0);
+    if (seed < 0.20 && mine < 0.5) continue;
+    float eave = 0.50 + 0.08 * h2(vec2(row, lot) + 3.0), roofLine = eave + 0.44 - abs(f.x - 0.5) * 0.92;
+    float dim = 1.0 - 0.03 * row, left = f.x < 0.5 ? 1.0 : 0.0;
+    if (f.y > eave - 0.04 && f.y < roofLine) {
+      float snowy = smoothstep(0.30, 0.10, roofLine - f.y) * (0.6 + 0.4 * h2(gl_FragCoord.xy));
+      vec3 c = mix(vec3(0.090, 0.120, 0.240), mix(vec3(0.260, 0.340, 0.600), vec3(0.620, 0.720, 0.940), left), snowy) * dim;
+      put(c + vec3(0.45, 0.20, 0.04) * own, 0.38 + 0.38 * snowy, STROKE, left > 0.5 ? RISE : FALL);
+    } else if (f.y <= eave - 0.04 && f.x > 0.12 && f.x < 0.88) {
+      vec3 c = mix(vec3(0.105, 0.125, 0.235), vec3(0.200, 0.150, 0.205), h2(vec2(row, lot))) * dim * mix(0.8, 1.15, left);
+      put(c + vec3(0.72, 0.36, 0.09) * own, 0.30 + 0.45 * own, f.x < 0.22 || f.x > 0.78 ? STROKE : DASH, UP);
+      vec2 g = vec2(abs(f.x - 0.5), f.y);
+      if (g.x < 0.24 && g.x > 0.07 && g.y > 0.14 && g.y < 0.36) put(mix(vec3(0.020, 0.028, 0.075), vec3(1.00, 0.90, 0.58), own), mix(0.10, 1.0, own), RAMP, 0.0);
+    }
+  }
+  col += vec3(1.00, 0.56, 0.18) * warm * (0.16 + 0.75 * luma(col) + 0.10);
+  ink = max(ink, warm * 0.50);
+}
+
+// ---------- 4 · wind-bent pines on the pass ----------
+void pines(vec2 w) {
+  for (int i = 0; i < 7; i++) {
+    float fi = float(i), x0 = 8.25 + fi * 0.30 + 0.13 * h1(fi + 2.0), tall = 0.18 + 0.20 * h1(fi + 7.0);
+    if (i == 3) tall = 0.12;
+    vec2 p = w - vec2(x0, ground(x0) - 0.015);
+    if (p.y < 0.0 || p.y > tall) continue;
+    float t = p.y / tall;
+    p.x -= (0.05 * uWind + 0.10 * storm + 0.012 * sin(uTime * 2.3 + fi)) * t * t;
+    float tier = fract(t * 6.0), wide = tall * 0.30 * (1.05 - t) * (1.15 - 0.55 * tier);
+    if (abs(p.x) < wide) {
+      float snow = smoothstep(0.45, 0.05, tier) * 0.8, leaf = h2(floor(gl_FragCoord.xy) + fi);
+      put(mix(vec3(0.035, 0.080, 0.110), vec3(0.560, 0.690, 0.860), snow * (0.4 + 0.6 * leaf)), 0.35 + 0.45 * snow * leaf + 0.1 * leaf, STROKE, p.x < 0.0 ? RISE : FALL);
+    } else if (abs(p.x) < 0.005) put(vec3(0.16, 0.12, 0.13), 0.5, STROKE, UP);
+  }
+}
+
+// ---------- 5 · high camp ----------
+void camp(vec2 w) {
+  float cx = 11.675, gy = ground(cx) - 0.01;
+  vec2 p = w - vec2(cx, gy);
+  if (abs(p.x) > 0.75 || p.y > 0.6) return;
+  float beat = 0.92 + 0.08 * sin(uTime * 2.1) * sin(uTime * 3.7);
+  float g = exp(-dot(p - vec2(0.0, 0.07), p - vec2(0.0, 0.07)) * 13.0) * beat;
+  col += vec3(1.00, 0.48, 0.14) * g * 0.30;
+  ink = max(ink, g * 0.30);
+
+  // a line of small bulbs from the tent to a pole
+  vec2 a = vec2(0.02, 0.205), b = vec2(0.42, 0.26);
+  float t = (p.x - a.x) / (b.x - a.x);
+  if (t > 0.0 && t < 1.0) {
+    float y = mix(a.y, b.y, t) - 0.26 * t * (1.0 - t), dy = abs(p.y - y);
+    float bulb = abs(fract(t * 8.0) - 0.5);
+    if (dy < 0.004) put(vec3(0.40, 0.34, 0.36), 0.4, STROKE, FLAT);
+    if (bulb < 0.085 && dy < 0.010) put(FLAG[int(mod(floor(t * 8.0), 5.0))] * 0.5 + vec3(0.5, 0.45, 0.3), 0.9, DOT, 0.0);
+  }
+  if (abs(p.x - 0.42) < 0.004 && p.y > -0.02 && p.y < 0.27) put(vec3(0.42, 0.34, 0.32), 0.6, STROKE, UP);
+
+  // the tent
+  float hw = 0.165, ht = 0.205, k = p.x / hw;
+  float roof = ht * sqrt(max(0.0, 1.0 - pow(abs(k), 2.3)));
+  if (p.y > 0.0 && p.y < roof) {
+    float up = p.y / ht;
+    float seam = min(abs(k - 0.62 * (1.0 - 0.7 * up * up)), abs(k + 0.62 * (1.0 - 0.7 * up * up)));
+    float b1 = (0.98 - 0.52 * up - 0.42 * k * k) * beat;
+    vec3 c = mix(vec3(0.560, 0.130, 0.080), vec3(1.000, 0.700, 0.270), sat(b1));
+    float cloth = 0.88 + 0.12 * sin(k * 40.0 + up * 12.0);
+    put(c * cloth, 0.46 + 0.42 * sat(b1), roof - p.y < 0.014 || seam < 0.028 ? STROKE : RAMP, abs(k) < 0.25 ? (seam < 0.028 ? UP : FLAT) : k < 0.0 ? RISE : FALL);
+    if (seam < 0.028) col *= 0.62;
+    // open door with an arcade cabinet glowing inside
+    vec2 d = p - vec2(0.0, 0.0);
+    float door = 0.068 * sqrt(max(0.0, 1.0 - pow(d.y / 0.150, 2.0)));
+    if (d.y < 0.150 && abs(d.x) < door) {
+      float teal = exp(-dot(d - vec2(0.0, 0.088), d - vec2(0.0, 0.088)) * 500.0);
+      put(vec3(0.150, 0.055, 0.060) + vec3(0.10, 0.62, 0.66) * teal * 0.75, 0.30, DASH, 0.0);
+      if (abs(d.x) < 0.034 && d.y < 0.128) {
+        put(vec3(0.090, 0.075, 0.160), 0.55, STROKE, UP);
+        if (d.y > 0.112) put(vec3(1.00, 0.36, 0.56), 0.9, RAMP, 0.0);
+        else if (d.y > 0.066 && abs(d.x) < 0.026) {
+          vec2 q = floor(d * vec2(210.0, 120.0));
+          float px = step(0.52, h2(q + floor(uTime * 2.5)));
+          put(mix(vec3(0.05, 0.42, 0.48), vec3(0.55, 1.00, 0.92), px), 0.65 + 0.35 * px, RAMP, 0.0);
+        } else if (d.y > 0.050) put(vec3(0.96, 0.80, 0.34), 0.7, DOT, 0.0);
+      }
+    }
+  }
+}
+
+// ---------- 6 · the sea of cloud ----------
+void clouds(vec2 P, float hz) {
+  float shown = smoothstep(4.2, 5.1, uStep);
+  if (shown <= 0.0) return;
+  float top = hz - 0.045 + 0.016 * (fbm1(P.x * 5.0 + uTime * 0.02) - 0.5);
+  float d = top - P.y;
+  if (d < 0.0) return;
+  float z = 1.0 / (0.10 + d * 2.2);
+  vec2 q = vec2((P.x + uCam.x * 0.05) * z * 0.55 + uTime * 0.012, z * 1.1);
+  float n = fbm(q * vec2(1.4, 2.0)), n3 = fbm(q * vec2(1.4, 2.0) + vec2(0.16, 0.20));
+  float lit = sat(0.42 + (n - n3) * 5.5), body = smoothstep(0.25, 0.75, n);
+  vec3 c = mix(vec3(0.060, 0.090, 0.200), vec3(0.420, 0.520, 0.780), lit * (0.35 + 0.65 * body));
+  vec3 morning = mix(mix(vec3(0.270, 0.200, 0.460), vec3(0.840, 0.450, 0.520), body), vec3(1.000, 0.780, 0.600), smoothstep(0.35, 0.95, lit));
+  float gold = exp(-abs(P.x - uHead.x - 0.17 * uSpread) * 3.4) * exp(-d * 5.0);
+  morning = mix(morning, vec3(1.00, 0.82, 0.55), 0.6 * gold);
+  c = mix(c, morning, dawn);
+  float o = shown * smoothstep(0.0, 0.05, d) * (0.72 + 0.28 * body);
+  float k = 0.20 + 0.62 * lit * (0.45 + 0.55 * body);
+  lay(c, k, abs(n - n3) > 0.045 ? STROKE : k > 0.55 ? RAMP : DASH, n > n3 ? RISE : FLAT, o);
+}
 
 // ---------- weather ----------
 void weather(vec2 P) {
-  float amount = smoothstep(1.7, 2.8, uStep) * 0.55 + storm * 1.6;
+  float amount = smoothstep(2.2, 3.0, uStep) * 0.62 + storm * 1.7;
+  vec2 cell = vec2(uAspect, 1.0) * uZoom / uGrid;
   amount *= 1.0 - smoothstep(4.95, 5.6, uStep);
   if (storm > 0.0) {
-    float f = fbm(P * vec2(2.0, 3.4) + vec2(uTime * 0.55, uTime * 0.12));
-    float fog = storm * sat(0.20 + 0.85 * smoothstep(0.25, 0.8, f)) * smoothstep(0.02, 0.35, length((P - uHead) * vec2(0.8, 1.2)));
-    vec3 fc = mix(vec3(0.200, 0.260, 0.340), vec3(0.640, 0.720, 0.820), f);
-    col = mix(col, fc, fog * 0.80);
-    ink = mix(ink, 0.18 + 0.5 * f, fog * 0.8);
-    if (fog > 0.35) { fam = STROKE; arg = f > 0.55 ? FLAT : RISE; }
+    vec2 gust = vec2(P.x * 0.94 + P.y * 0.34, P.y * 0.94 - P.x * 0.34);
+    float f = fbm(gust * vec2(1.5, 5.5) + vec2(uTime * 0.75, uTime * 0.10) + 3.0 * n2(gust * 2.0 + uTime * 0.12));
+    float clear = smoothstep(0.05, 0.42, length((P - uHead - vec2(0.03, 0.05)) * vec2(0.75, 1.15)));
+    float fog = storm * smoothstep(0.30, 0.72, f) * mix(0.12, 1.0, clear);
+    vec3 fc = mix(vec3(0.120, 0.190, 0.300), vec3(0.620, 0.730, 0.860), smoothstep(0.35, 0.80, f));
+    fc = mix(fc, vec3(1.00, 0.74, 0.44), 0.55 * exp(-dot(P - uHead, P - uHead) * 9.0));
+    col = mix(col, fc, fog * 0.86);
+    ink = mix(ink, 0.16 + 0.62 * smoothstep(0.35, 0.8, f), fog);
+    if (fog > 0.30) { fam = f > 0.66 ? RAMP : STROKE; arg = f > 0.52 ? RISE : FLAT; if (fam == RAMP) ink *= 0.62; }
   }
   if (amount <= 0.0) return;
   for (int i = 0; i < 5; i++) {
@@ -429,45 +655,47 @@ void weather(vec2 P) {
     float s = h2(g + z * 57.0);
     if (s > amount * 0.42) continue;
     vec2 o = (vec2(h2(g + 1.7), h2(g + 8.3)) - 0.5) * 0.7;
-    vec2 v = f - o;
-    if (storm > 0.25) v = vec2(dot(v, normalize(vec2(1.0, 0.36))) * mix(1.0, 0.28, storm), dot(v, normalize(vec2(-0.36, 1.0))));
-    float r = length(v) / dens;
-    float size = mix(0.0042, 0.0085, z);
-    if (r < size) {
-      float b = (0.45 + 0.55 * z) * mix(1.0, 0.85, storm);
-      lay(vec3(0.86, 0.93, 1.00), 0.35 + 0.6 * b, storm > 0.3 ? STROKE : DOT, storm > 0.3 ? (z > 0.6 ? RISE : FLAT) : 0.0, b);
-    }
+    vec2 v = abs(f - o) / dens / cell;
+    float tail = storm > 0.05 ? mix(0.5, 2.6, storm * z) : 0.5;
+    if (storm > 0.05) { vec2 r = (f - o) / dens / cell; v = abs(vec2(r.x, r.y - r.x * 0.34)); }
+    if (v.x > tail || v.y > 0.5) continue;
+    float b = 0.40 + 0.60 * z, near = exp(-dot(P - uHead, P - uHead) * 14.0);
+    lay(mix(vec3(0.80, 0.90, 1.00), vec3(1.00, 0.84, 0.56), near), 0.22 + 0.70 * b, storm > 0.3 ? STROKE : DOT, storm > 0.3 ? (z > 0.4 ? RISE : FLAT) : 0.0, b);
   }
 }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uGrid;
   vec2 P = vec2((uv.x - 0.5) * uAspect, uv.y) * uZoom;
+  vec2 far = P - vec2(0.0, uLift * 0.62);
+  P.y -= uLift;
   vec2 w = vec2(P.x + uCam.x, P.y - uGroundY + uCam.y);
   hour();
   float hz = (mix(0.44, uAspect < 0.95 ? 0.57 : 0.50, 1.0 - smoothstep(0.0, 1.2, uStep))) * uZoom - 0.012 * uStep;
   float L = exp(-dot(P - uHead, P - uHead) * 26.0) * (0.92 + 0.08 * sin(uTime * 5.0) * sin(uTime * 3.1));
 
-  sky(P, hz);
-  peaks(P, hz - 0.035 - 0.012 * uStep);
+  sky(far, hz);
+  peaks(far, hz - 0.035 - 0.012 * uStep);
   ridge(P, 0.10, hz + 0.015 - 0.030 * uStep, 0.050, 3.0, vec3(0.095, 0.120, 0.270), 0.9);
   ridge(P, 0.24, hz - 0.055 - 0.022 * uStep, 0.065, 11.0, vec3(0.055, 0.110, 0.190), 0.7);
-  /*BACK*/
+  clouds(P, hz);
   valley(P);
-  float slope = smoothstep(0.7, 1.7, uStep);
+  float slope = smoothstep(0.7, 1.7, uStep) * (1.0 - smoothstep(4.0, 4.8, uStep));
   if (slope > 0.0) ridge(P, 0.50, uGroundY + 0.10 - 0.25 * (1.0 - slope), 0.075, 23.0, vec3(0.040, 0.105, 0.130), 0.45);
   rooftops(P);
-  /*MID*/
+  town(P);
+  pines(w);
   trail(w, P);
   stone(w, L);
   flags(w, L);
-  /*FRONT*/
+  chautara(w);
+  camp(w);
 
   // the lantern the @ carries
   vec3 lamp = vec3(1.00, 0.66, 0.28);
   float born = smoothstep(0.02, 0.35, uIntro);
   float up = step(uGroundY + 0.0, P.y);
-  col += lamp * L * born * (0.16 + 0.75 * luma(col) + 0.22 * (1.0 - up)) * (1.0 - 0.6 * dawn);
+  col += lamp * L * born * (0.16 + 0.75 * luma(col) + 0.22 * (1.0 - up)) * (1.0 - 0.9 * dawn);
   ink = max(ink, L * 0.42 * born * (1.0 - 0.5 * dawn));
 
   weather(P);
@@ -476,7 +704,8 @@ void main() {
   float shown = smoothstep(0.0, 0.5, uIntro * 1.5 - length((P - uHead) * vec2(0.6, 1.0)) * 0.7);
   col *= shown; ink *= shown;
 
-  col = clamp(col, 0.0, 1.0);
+  col = max(col, 0.0);
+  col /= max(1.0, max(col.r, max(col.g, col.b)));
   outInk = vec4(col, sat(ink));
   outKind = vec4(fam / 8.0, arg / 32.0, 0.0, 1.0);
 }`;
@@ -530,6 +759,7 @@ void main() {
   vec3 c = ink.rgb;
   float force = 0.60 + 0.60 * ink.a;
   vec3 lit = c * 1.30 * force + 0.03 * ink.a;
+  lit /= max(1.0, max(lit.r, max(lit.g, lit.b)));
   vec3 back = wash * mix(0.36, 0.50, uDawn) + bloom * 0.13;
   vec3 outc = back + lit * mark;
 
