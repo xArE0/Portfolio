@@ -1,15 +1,22 @@
-# Portfolio — v2 "after dark"
+# Portfolio: the ASCII climb
 
-Personal site of Avishek Shrestha: one quiet, night-sky page, built with React, TypeScript, Tailwind CSS and Vite.
+Personal site of Avishek Shrestha, told as one night's climb from Kathmandu at dusk to a summit at dawn.
+Every scene is drawn in text, by code. Built with React, TypeScript, Tailwind CSS and Vite.
 
-- **Hero**: a live starfield with shooting stars, the real moon phase over Kathmandu tonight, and the local time there.
-- **The constellation**: projects are bright stars and their technologies are small ones. A tool used by more than one project becomes a shared star, so the chart shows how the work connects. The layout comes from a small deterministic force simulation (`src/lib/constellation.ts`).
-- **Logbook**: awards and certificates, grouped by year, with a photo lightbox.
-- **About** and **Contact**.
+You are the `@`. Scrolling walks it up the trail: valley, prayer flags, chautara, hillside town, storm, high camp, summit.
 
-Easter eggs: click the moon, try the Konami code, or open the console.
+## How it works
 
-The Windows 11-style desktop (v1) is still in git history: see commits up to `c953697`.
+- `src/scene/shaders.ts` paints the world in WebGL 2 at one pixel per character, then a second pass turns each pixel into a character that fits its shape.
+- `src/scene/engine.ts` runs the loop, sizes the grid and drops to fewer characters on slow devices.
+- `src/scene/path.ts` holds the trail and maps the scroll position to a place on it.
+- `src/story.ts` decides which stop each project and achievement belongs to.
+
+The scenes are decoration: all the content is real text on top. With reduced motion set, each stop is one still picture. Without WebGL 2 the page is plain text on a dark sky.
+
+Easter eggs: the Konami code, "Make a wish", or `wish()` in the console. The moon shows tonight's real phase.
+
+Earlier versions are in git history: the Windows 11-style desktop up to `c953697`, the night-sky page at `c964cdb`.
 
 ## Scripts
 
@@ -29,7 +36,8 @@ src/content/projects/<slug>/meta.json       + optional media
 src/content/achievements/<slug>/meta.json   + media (a `thumb.*` image is used as the cover)
 ```
 
-Add a folder with a `meta.json` and rebuild; no code changes are needed.
+Add a folder with a `meta.json` and rebuild; no code changes are needed. A new project lights another window in the town.
+A new achievement goes to the trail (2024 and earlier), the chautara (2025) or high camp (later). To choose the stop yourself, add its folder name to `PLACES` in `src/story.ts`.
 
 Project `meta.json` fields: `name`, `title`, `description`, `technologies`, `githubUrl`, `liveUrl`, `order`, `draft`.
 Set `"draft": true` to hide a project. Links to a bare domain (`https://github.com`) or `example.com` are treated as placeholders and not shown.

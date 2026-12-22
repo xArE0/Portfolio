@@ -52,7 +52,7 @@ export default function App() {
     const target = OLD_HASHES[window.location.hash.slice(1).split('/')[0]];
     if (target) {
       history.replaceState(null, '', `#${target}`);
-      document.getElementById(target)?.scrollIntoView();
+      document.getElementById(target)?.scrollIntoView({ behavior: 'instant' });
     }
   }, []);
 

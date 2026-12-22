@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { AchievementItem } from '../contentLoader';
 import { yearOf } from '../story';
 import { Lightbox } from './Lightbox';
@@ -28,12 +29,13 @@ export function Milestone({ item }: { item: AchievementItem }) {
           className="milestone-photo"
           aria-label={`View ${photos.length > 1 ? `${photos.length} photos` : 'photo'} for ${item.meta.title}`}
         >
-          <img src={cover.path} alt="" loading="lazy" />
+          <img src={cover.path} alt="" loading="lazy" className={award ? undefined : 'object-top'} />
           <span>{photos.length > 1 ? `[ ${photos.length} photos ]` : '[ view ]'}</span>
         </button>
       )}
-      {open !== null && (
-        <Lightbox title={item.meta.title} images={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
+      {open !== null && createPortal(
+        <Lightbox title={item.meta.title} images={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />,
+        document.body,
       )}
     </article>
   );

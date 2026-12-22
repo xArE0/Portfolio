@@ -1,7 +1,7 @@
 {
   "name": "portfolio-os",
   "title": "PortfolioOS",
-  "description": "The previous version of this site: a Windows 11-style desktop in the browser with draggable windows, a working terminal, an Android-style mobile shell, ten arcade games and twenty-odd hidden secrets.",
+  "description": "The first version of this site: a Windows 11-style desktop in the browser with draggable windows, a working terminal, an Android-style mobile shell, ten arcade games and twenty-odd hidden secrets.",
   "technologies": [
     "React.js",
     "TypeScript",

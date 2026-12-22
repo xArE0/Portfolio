@@ -14,6 +14,7 @@
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
+    scroll-padding-bottom: 5rem;
     background: var(--color-ink);
   }
 
@@ -90,8 +91,31 @@
   @apply mx-auto w-full max-w-7xl;
 }
 .panel {
-  @apply relative max-w-[34rem] space-y-5 border border-dashed border-paper/25 p-5 text-base leading-relaxed text-paper/85 sm:p-8;
+  @apply relative max-w-[min(34rem,52vw)] space-y-5 border border-dashed border-paper/25 p-5 text-base leading-relaxed text-paper/85 sm:p-8;
   background: rgb(6 8 20 / 0.84);
+}
+@media (max-aspect-ratio: 5/4) {
+  html {
+    /* keeps keyboard focus below the scene */
+    scroll-padding-top: 45svh;
+  }
+  .stop {
+    @apply items-start pb-24;
+    padding-top: 43svh;
+  }
+  .stop,
+  .valley {
+    scroll-margin-top: -45svh;
+  }
+  .panel {
+    @apply max-w-xl;
+    --cut: 0px;
+    margin-inline: auto;
+    background: rgb(6 8 20 / 0.93);
+    /* text slips under the scene instead of covering the @ */
+    mask: linear-gradient(transparent calc(var(--cut) - 1rem), #000 calc(var(--cut) + 0.6rem));
+    clip-path: inset(calc(var(--cut) - 1rem) -1rem -1rem -1rem);
+  }
 }
 /* corners typed in, like a box drawn in text */
 .panel::before,
@@ -185,7 +209,7 @@
   @apply inline-flex min-h-11 items-center gap-1.5 text-lamp underline-offset-4 hover:underline;
 }
 .portrait {
-  @apply h-52 w-full border border-paper/20 object-cover object-[72%_30%] sm:h-60;
+  @apply aspect-video w-full border border-paper/20 object-cover object-[72%_30%];
 }
 
 /* ---------- the summit ---------- */
@@ -211,8 +235,9 @@
 /* ---------- timeline ---------- */
 .timeline {
   --at: 0;
-  @apply fixed inset-x-0 bottom-0 z-30 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-3 font-mono text-[11px];
-  background: linear-gradient(rgb(6 8 20 / 0), rgb(6 8 20 / 0.9) 35%);
+  @apply fixed inset-x-0 bottom-0 z-30 px-1 pb-[env(safe-area-inset-bottom)] pt-2 font-mono text-[11px];
+  background: rgb(6 8 20 / 0.97);
+  border-top: 1px dashed rgb(238 240 246 / 0.22);
 }
 .timeline ol {
   @apply flex;
@@ -238,7 +263,7 @@
   @apply absolute h-px bg-paper/30;
   left: calc(100% / 14);
   right: calc(100% / 14);
-  top: calc(0.75rem + 8px);
+  top: calc(0.5rem + 8px);
 }
 .timeline-walker { @apply hidden; }
 
@@ -246,6 +271,7 @@
   .timeline {
     @apply inset-x-auto bottom-auto right-7 top-1/2 h-[62vh] -translate-y-1/2 p-0 text-xs;
     background: none;
+    border: 0;
   }
   /* the climb goes up, so the summit is at the top */
   .timeline ol {
@@ -274,6 +300,7 @@
   .timeline:focus-within li a .timeline-year {
     @apply opacity-100;
   }
+  [aria-current="step"] .timeline-dot { opacity: 0; }
   [aria-current="step"] { @apply font-medium; color: var(--color-paper) !important; }
   .timeline-line {
     @apply h-auto w-px;
@@ -299,7 +326,7 @@
   @apply not-sr-only px-5 text-center font-mono text-5xl font-bold text-lamp sm:text-7xl;
 }
 .no-scene .valley { @apply justify-center mb-0; }
-.no-scene .stop { margin-bottom: 0; }
+.no-scene .stop { margin-bottom: 0; padding-top: 5rem; }
 
 @keyframes fade {
   from { opacity: 0; }

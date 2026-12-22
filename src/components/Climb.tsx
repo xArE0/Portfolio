@@ -5,6 +5,9 @@ import { progressAt } from '../scene/path';
 import { projectsAt, stoneMark, STOPS } from '../story';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
+/** Screens with no room beside the text: the scene keeps the top part, cards scroll below it. */
+const NARROW = '(max-aspect-ratio: 5/4)';
+const SCENE_SHARE = 0.42;
 
 interface ClimbProps {
   onStop: (index: number) => void;
@@ -15,11 +18,14 @@ interface ClimbProps {
 export function Climb({ onStop, onProgress }: ClimbProps) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const [life, setLife] = useState(0);
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
     const motion = matchMedia(REDUCED);
+    const narrow = matchMedia(NARROW);
+    const cards = [...document.querySelectorAll<HTMLElement>('.panel')];
     let scene: Scene | null = null;
     try {
       scene = createScene(canvas, {
@@ -45,9 +51,20 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
         const box = document.getElementById(s.id)?.getBoundingClientRect();
         return { top: (box?.top ?? 0) + y, bottom: (box?.bottom ?? 0) + y };
       });
+      const line = Math.round(window.innerHeight * SCENE_SHARE);
+      let floor = Infinity;
+      for (const card of cards) {
+        const box = card.getBoundingClientRect();
+        const cut = narrow.matches && scene ? Math.max(0, line - box.top) : 0;
+        card.style.setProperty('--cut', `${Math.min(cut, box.height + 40)}px`);
+        if (!narrow.matches || box.top > window.innerHeight) continue;
+        // the card pushes the trail up as it arrives, and lets it down once it has gone
+        const past = Math.max(0, line - box.bottom);
+        if (past < line) floor = Math.min(floor, Math.max(box.top, line) - 14 + past * 1.6);
+      }
       const progress = progressAt(y, window.innerHeight, spans);
-      if (first) scene?.jump(progress);
-      else scene?.go(progress);
+      if (first) scene?.jump(progress, floor);
+      else scene?.go(progress, floor);
       first = false;
       onProgress(progress);
       onStop(Math.round(progress));
@@ -60,6 +77,9 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
     observer.observe(document.body);
     window.addEventListener('scroll', onScroll, { passive: true });
     motion.addEventListener('change', onMotion);
+    // the browser can take the GPU away from a page in the background
+    const onRestored = () => setLife(n => n + 1);
+    canvas.addEventListener('webglcontextrestored', onRestored);
     if (import.meta.env.DEV) Object.assign(window, { climb: scene });
     read();
     return () => {
@@ -67,9 +87,10 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       motion.removeEventListener('change', onMotion);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
       scene?.destroy();
     };
-  }, [onStop, onProgress]);
+  }, [onStop, onProgress, life]);
 
-  return failed ? null : <canvas ref={ref} aria-hidden="true" className="fixed inset-0 -z-10 h-lvh w-full" />;
+  return failed ? null : <canvas ref={ref} aria-hidden="true" className="fixed inset-x-0 top-0 -z-10 h-lvh w-full" />;
 }
