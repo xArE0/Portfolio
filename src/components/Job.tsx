@@ -7,15 +7,15 @@ function when(date: string) {
 }
 
 export function Job({ item }: { item: JobItem }) {
-  const { title, company, start, end } = item.meta;
+  const { title, company, type, start, end } = item.meta;
   const from = start && when(start);
-  const to = end ? when(end) : 'now';
+  const to = end ? when(end) : start && 'now';
 
   return (
     <article className="milestone">
       <p className="milestone-meta">
-        <span className="milestone-when">{from && from !== to ? `${from}–${to}` : to}</span>
-        <span>@ work</span>
+        {to && <span className="milestone-when">{from && from !== to ? `${from}–${to}` : to}</span>}
+        <span>@ {type ? type.toLowerCase() : 'work'}</span>
       </p>
       <h3>{title}</h3>
       <p>{company}</p>

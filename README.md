@@ -41,5 +41,5 @@ Add a folder with a `meta.json` and rebuild; no code changes are needed. A new p
 A new achievement goes to the trail (2024 and earlier), the chautara (2025) or high camp (later). To choose the stop yourself, add its folder name to `PLACES` in `src/story.ts`.
 
 Project `meta.json` fields: `name`, `title`, `description`, `technologies`, `githubUrl`, `liveUrl`, `playStoreUrl`, `order`, `status`, `draft`.
-Job `meta.json` fields: `title`, `company`, `start`, `end`, `order`. Leave `end` out for a current job; jobs show at high camp.
+Job `meta.json` fields: `title`, `company`, `type`, `start`, `end`, `order`. A `start` with no `end` is a current job; jobs show at high camp.
 Set `"draft": true` to hide a project. Links to `example.com` or to a code host with no repository (`https://github.com`) are treated as placeholders and not shown.

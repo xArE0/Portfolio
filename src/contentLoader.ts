@@ -31,7 +31,9 @@ export interface AchievementMeta {
 export interface JobMeta {
   title: string;
   company: string;
-  /** Year or date, such as 2026 or 2026-07. Leave `end` out for a current job. */
+  /** Such as "Contract". */
+  type?: string;
+  /** Year or date, such as 2026 or 2026-07. A `start` with no `end` is a current job; with neither, no dates show. */
   start?: string;
   end?: string;
   order?: number;

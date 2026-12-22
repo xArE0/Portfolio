@@ -40,7 +40,7 @@ export const projectsAt = (stop: StopId) => loadProjects().filter(p => projectSt
 /** Years that a stop covers, for the timeline. */
 export function yearsAt(stop: StopId) {
   const years = [...new Set(achievementsAt(stop).map(yearOf))].filter((y): y is string => !!y).sort();
-  if (stop === 'camp' && loadJobs().some(j => !j.meta.end)) years.push('now');
+  if (stop === 'camp' && loadJobs().some(j => j.meta.start && !j.meta.end)) years.push('now');
   return years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : years[0];
 }
 
