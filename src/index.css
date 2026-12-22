@@ -2,83 +2,313 @@
 
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --color-ink: #07080c;
-  --color-paper: #ece8df;
-  --color-muted: #8d8c96;
-  --color-star: #f6c97a;
+  --color-ink: #060814;
+  --color-paper: #eef0f6;
+  --color-muted: #aab3c8;
+  --color-lamp: #ffc766;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
+    background: var(--color-ink);
   }
 
   body {
-    @apply bg-ink font-sans text-paper antialiased;
+    @apply font-sans text-paper antialiased;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background: color-mix(in srgb, var(--color-star) 35%, transparent);
-    color: var(--color-paper);
+    background: var(--color-lamp);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-star);
+    outline: 2px solid var(--color-lamp);
     outline-offset: 3px;
-    border-radius: 6px;
   }
 }
 
-@keyframes reveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-    filter: blur(6px);
+.skip {
+  @apply sr-only z-50 bg-lamp px-3 py-2 font-mono text-sm text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-4;
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  @apply fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 px-4 py-3 font-mono text-[13px] sm:px-8 sm:py-4;
+  background: linear-gradient(rgb(6 8 20 / 0.82), rgb(6 8 20 / 0));
+}
+.topbar a {
+  @apply inline-flex min-h-11 items-center;
+}
+.topbar-name span {
+  @apply mr-1.5 font-bold text-lamp;
+}
+.topbar-clock {
+  @apply hidden text-paper/80 md:block;
+  text-shadow: 0 0 8px var(--color-ink), 0 0 3px var(--color-ink);
+}
+.topbar .topbar-hello {
+  @apply border border-lamp/70 bg-ink/70 px-3.5 text-lamp transition-colors hover:bg-lamp hover:text-ink;
+}
+
+/* ---------- the valley ---------- */
+.valley {
+  @apply relative mb-[90vh] flex min-h-svh flex-col justify-end;
+}
+.valley h1 {
+  @apply sr-only;
+}
+.valley-words {
+  @apply mx-auto w-full max-w-2xl px-5 pb-20 text-center sm:pb-8 lg:pb-10;
+  background: radial-gradient(ellipse 60% 70% at 50% 50%, rgb(6 8 20 / 0.72), rgb(6 8 20 / 0));
+}
+.kicker {
+  @apply font-mono text-xs text-lamp sm:text-[13px];
+}
+.lead {
+  @apply mt-2 text-[17px] leading-relaxed text-paper sm:text-lg;
+  text-shadow: 0 0 10px var(--color-ink), 0 0 3px var(--color-ink);
+}
+.start {
+  @apply mt-3 inline-flex min-h-11 items-center gap-2 font-mono text-sm text-paper underline decoration-lamp/60 underline-offset-8 hover:text-lamp;
+}
+
+/* ---------- stops ---------- */
+.stop {
+  @apply flex min-h-svh scroll-mt-0 items-center px-3 pb-24 pt-20 sm:px-8;
+  margin-bottom: 110vh;
+}
+.stop:last-child {
+  margin-bottom: 0;
+}
+.stop-column {
+  @apply mx-auto w-full max-w-7xl;
+}
+.panel {
+  @apply relative max-w-[34rem] space-y-5 border border-dashed border-paper/25 p-5 text-base leading-relaxed text-paper/85 sm:p-8;
+  background: rgb(6 8 20 / 0.84);
+}
+/* corners typed in, like a box drawn in text */
+.panel::before,
+.panel::after {
+  @apply pointer-events-none absolute left-0 right-0 flex justify-between font-mono text-base leading-none text-lamp;
+  content: "+" / "";
+  text-align: left;
+}
+.panel::before { top: -0.5rem; left: -0.3rem; }
+.panel::after { bottom: -0.5rem; right: -0.3rem; text-align: right; display: block; }
+.title {
+  @apply -mt-3 text-balance font-mono text-[1.7rem] font-medium leading-tight tracking-tight text-paper sm:text-4xl;
+}
+.aside {
+  @apply font-mono text-sm text-muted;
+}
+.panel h3 {
+  @apply font-mono text-lg font-medium leading-snug text-paper;
+}
+
+/* ---------- skills as prayer flags ---------- */
+.flags {
+  @apply space-y-4;
+}
+.flags > div {
+  @apply flex flex-wrap items-start gap-x-1.5 gap-y-2;
+}
+.flags dt {
+  @apply w-full font-mono text-xs text-muted;
+}
+.flags dd {
+  @apply border-t-2 border-paper/60 px-2.5 pb-2 pt-1.5 font-mono text-[13px] leading-none;
+  background: var(--cloth);
+  color: var(--print);
+  transform-origin: top;
+  animation: sway 4.2s ease-in-out infinite;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 88% 88%, 76% 100%, 64% 88%, 50% 100%, 36% 88%, 24% 100%, 12% 88%, 0 100%);
+  padding-bottom: 0.8rem;
+}
+.flags dd:nth-of-type(2n) { animation-delay: -1.3s; }
+.flags dd:nth-of-type(3n) { animation-delay: -2.6s; }
+[data-flag="blue"] { --cloth: #2a5bd0; --print: #fff; }
+[data-flag="white"] { --cloth: #f2f3f7; --print: #10142a; }
+[data-flag="red"] { --cloth: #c22c36; --print: #fff; }
+[data-flag="green"] { --cloth: #1a7443; --print: #fff; }
+[data-flag="yellow"] { --cloth: #f7c948; --print: #10142a; }
+
+@keyframes sway {
+  0%, 100% { transform: skewX(-1.5deg); }
+  50% { transform: skewX(3deg); }
+}
+
+/* ---------- milestones and projects ---------- */
+.milestone,
+.project {
+  @apply space-y-2.5 border-t border-dashed border-paper/25 pt-5;
+}
+.milestone p,
+.project p {
+  @apply text-[15px];
+}
+.milestone .milestone-meta {
+  @apply flex gap-4 font-mono text-xs text-muted;
+}
+.milestone-meta time {
+  @apply font-medium text-lamp;
+}
+.milestone-photo {
+  @apply relative block w-full overflow-hidden border border-paper/20;
+}
+.milestone-photo img {
+  @apply h-44 w-full object-cover opacity-90 transition duration-500 hover:opacity-100;
+}
+.milestone-photo span {
+  @apply absolute bottom-0 right-0 bg-ink/90 px-2.5 py-1.5 font-mono text-xs text-lamp;
+}
+.project-window {
+  @apply mr-1 text-lamp;
+}
+.project-cover {
+  @apply aspect-video w-full object-cover;
+}
+.project-tools {
+  @apply flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px] text-muted;
+}
+.project-links {
+  @apply flex gap-6 font-mono text-sm;
+}
+.project-links a,
+.hello-links a {
+  @apply inline-flex min-h-11 items-center gap-1.5 text-lamp underline-offset-4 hover:underline;
+}
+.portrait {
+  @apply h-52 w-full border border-paper/20 object-cover object-[72%_30%] sm:h-60;
+}
+
+/* ---------- the summit ---------- */
+.hello {
+  @apply flex flex-wrap items-center gap-3 font-mono;
+}
+.hello-mail {
+  @apply inline-flex min-h-12 max-w-full items-center break-all bg-lamp px-4 text-[15px] font-medium text-ink hover:bg-paper;
+}
+.hello button {
+  @apply min-h-11 px-2 text-sm text-paper/85 hover:text-lamp;
+}
+.hello-links {
+  @apply flex flex-wrap items-center gap-x-6 font-mono text-sm text-paper/85;
+}
+.panel footer {
+  @apply border-t border-dashed border-paper/25 pt-4 text-[13px] text-muted;
+}
+.panel footer button {
+  @apply min-h-11 text-lamp underline-offset-4 hover:underline;
+}
+
+/* ---------- timeline ---------- */
+.timeline {
+  --at: 0;
+  @apply fixed inset-x-0 bottom-0 z-30 px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-3 font-mono text-[11px];
+  background: linear-gradient(rgb(6 8 20 / 0), rgb(6 8 20 / 0.9) 35%);
+}
+.timeline ol {
+  @apply flex;
+}
+.timeline li {
+  @apply flex-1;
+}
+.timeline a {
+  @apply relative flex min-h-11 flex-col items-center justify-start gap-1 pt-1 text-paper/75;
+}
+.timeline-dot {
+  @apply h-2 w-2 border border-paper/60 bg-ink;
+}
+[data-passed] .timeline-dot {
+  @apply border-lamp bg-lamp;
+}
+.timeline-name { @apply sr-only; }
+.timeline-year { @apply sr-only; }
+[aria-current="step"] .timeline-name {
+  @apply not-sr-only text-paper;
+}
+.timeline-line {
+  @apply absolute h-px bg-paper/30;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  top: calc(0.75rem + 8px);
+}
+.timeline-walker { @apply hidden; }
+
+@media (min-width: 1024px) {
+  .timeline {
+    @apply inset-x-auto bottom-auto right-7 top-1/2 h-[62vh] -translate-y-1/2 p-0 text-xs;
+    background: none;
   }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
+  /* the climb goes up, so the summit is at the top */
+  .timeline ol {
+    @apply h-full flex-col-reverse justify-between;
+  }
+  .timeline li {
+    @apply flex h-0 flex-none items-center justify-end;
+  }
+  .timeline a {
+    @apply min-h-9 flex-row-reverse items-center gap-3 pt-0 text-paper/75 hover:text-lamp;
+  }
+  /* names stay out of the picture until the rail is used */
+  .timeline-name,
+  .timeline-year,
+  [aria-current="step"] .timeline-name {
+    @apply not-sr-only bg-ink/85 px-2 py-1;
+  }
+  .timeline-year { @apply -mr-3 pr-0 text-lamp; }
+  .timeline li a:not([aria-current]) .timeline-name,
+  .timeline li a:not([aria-current]) .timeline-year {
+    @apply opacity-0 transition-opacity;
+  }
+  .timeline:hover li a .timeline-name,
+  .timeline:hover li a .timeline-year,
+  .timeline:focus-within li a .timeline-name,
+  .timeline:focus-within li a .timeline-year {
+    @apply opacity-100;
+  }
+  [aria-current="step"] { @apply font-medium; color: var(--color-paper) !important; }
+  .timeline-line {
+    @apply h-auto w-px;
+    left: auto;
+    right: 3.5px;
+    top: 0;
+    bottom: 0;
+  }
+  .timeline-walker {
+    @apply absolute block text-lg font-bold leading-none text-lamp;
+    right: -5px;
+    bottom: calc(var(--at) * 100%);
+    translate: 0 50%;
+    z-index: 1;
   }
 }
+
+/* ---------- without WebGL 2 the page is plain text on a night sky ---------- */
+.no-scene body {
+  background: linear-gradient(#0b0d26, #3a1c3c 60%, #060814) fixed;
+}
+.no-scene .valley h1 {
+  @apply not-sr-only px-5 text-center font-mono text-5xl font-bold text-lamp sm:text-7xl;
+}
+.no-scene .valley { @apply justify-center mb-0; }
+.no-scene .stop { margin-bottom: 0; }
 
 @keyframes fade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes star-pulse {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.18) rotate(8deg); }
-}
-
-.reveal {
-  animation: reveal 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.star-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: star-pulse 3.2s ease-in-out infinite;
-}
-
-.moon {
-  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1), filter 600ms;
-}
-.moon:hover {
-  transform: rotate(-8deg) scale(1.04);
-  filter: drop-shadow(0 0 24px rgba(255, 243, 214, 0.25));
-}
-
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
+  .valley, .stop { margin-bottom: 30vh; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

@@ -47,7 +47,7 @@ export function Lightbox({ title, images, index, onIndex, onClose }: LightboxPro
       onClick={onClose}
     >
       <div className="flex items-center justify-between px-5 py-4 text-sm text-paper/80" onClick={e => e.stopPropagation()}>
-        <p className="font-display text-xl italic text-paper">{title}</p>
+        <p className="font-mono text-sm text-paper">{title}</p>
         <div className="flex items-center gap-4">
           {count > 1 && <span className="font-mono text-xs text-muted">{index + 1} / {count}</span>}
           <button ref={closeRef} type="button" onClick={onClose} className="rounded-full p-2 hover:bg-white/10" aria-label="Close">
