@@ -15,7 +15,7 @@ precision highp float;
 precision highp int;
 
 uniform vec2 uGrid;
-uniform float uAspect, uZoom, uTime, uStep, uIntro, uWind, uSpread, uMoon, uGroundY, uBuilt;
+uniform float uAspect, uZoom, uTime, uStep, uIntro, uWind, uSpread, uMoon, uGroundY, uBuilt, uMark;
 uniform float uLift;    // how far a text card has pushed the picture up
 uniform vec2 uCam;      // world position of the middle of the screen, on the trail
 uniform vec2 uHead;     // the @, in screen units
@@ -368,7 +368,7 @@ void trail(vec2 w, vec2 P) {
 // ---------- 1 · prayer flags and the stone ----------
 const int STRINGS = 7;
 const vec4 STRING[7] = vec4[7]( // x and height above the trail, at both ends
-  vec4(1.40, 0.22, 1.98, 0.46), vec4(1.98, 0.46, 2.94, 0.42), vec4(2.94, 0.42, 3.60, 0.20), vec4(1.60, 0.13, 2.94, 0.31),
+  vec4(1.40, 0.22, 1.98, 0.46), vec4(1.98, 0.46, 2.94, 0.42), vec4(2.94, 0.42, 3.60, 0.20), vec4(1.60, 0.16, 2.94, 0.41),
   vec4(8.60, 0.12, 9.02, 0.34), vec4(13.62, 0.16, 14.04, 0.31), vec4(14.04, 0.31, 14.42, 0.42));
 const vec3 FLAG[5] = vec3[5](vec3(0.20, 0.46, 0.96), vec3(0.95, 0.95, 0.98), vec3(0.93, 0.24, 0.26), vec3(0.22, 0.74, 0.42), vec3(1.00, 0.80, 0.24));
 
@@ -406,9 +406,19 @@ void stone(vec2 w, float L) {
   float tex = fbm(w * vec2(26.0, 40.0));
   float light = sat(0.30 + 0.55 * tex - p.x * 1.3 + 0.35 * L);
   put(mix(vec3(0.085, 0.100, 0.180), vec3(0.480, 0.510, 0.620), light), 0.30 + 0.45 * light, edge > -0.010 ? STROKE : RAMP, abs(p.x) > 0.095 ? UP : FLAT);
-  float cut = label(w, c + vec2(0.0, 0.105), vec2(0.175, 0.062), 3.0);
-  if (cut > 0.42) put(mix(vec3(1.00, 0.72, 0.32), vec3(1.00, 0.95, 0.78), 0.5 + 0.5 * sin(uTime * 0.9 + p.x * 14.0)), 0.95, RAMP, 0.0);
-  else if (abs(p.y - 0.105) < 0.040 && abs(p.x) < 0.095) { col *= 0.42; ink = 0.18; }
+  // the number, set on whole characters
+  if (uMark < 1.0) return;
+  vec2 cell = vec2(uAspect, 1.0) * uZoom / uGrid;
+  vec2 spot = floor((w - c - vec2(-0.004, 0.105)) / cell + 0.5);
+  float big = max(1.0, floor(0.075 / cell.y / 5.0));
+  vec2 block = vec2(2.0, 1.0) * big, n = vec2(uMark, 5.0) * block;
+  vec2 q = spot + floor(n * 0.5);
+  if (q.x < -2.0 || q.y < -1.0 || q.x > n.x + 1.0 || q.y > n.y) return;
+  put(vec3(0.035, 0.040, 0.075), 0.06, RAMP, 0.0);
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= n.x || q.y >= n.y) return;
+  vec2 g = floor(q / block);
+  float cut = textureLod(uLabels, vec2((g.x + 0.5) / 32.0, (384.0 + (4.5 - g.y) * 25.0) / 512.0), 0.0).r;
+  if (cut > 0.5) put(mix(vec3(1.00, 0.76, 0.36), vec3(1.00, 0.93, 0.72), 0.5 + 0.5 * sin(uTime * 0.9 + p.x * 14.0)), 0.97, RAMP, 0.0);
 }
 
 // ---------- 2 · the chautara, a stone seat under a fig tree ----------
@@ -484,7 +494,7 @@ float townHill(float x) {
 
 // where the lit houses stand: x beside the @, and terrace. Narrow screens see lower terraces.
 const vec2 LIT_WIDE[6] = vec2[6](vec2(0.17, 1.0), vec2(-0.17, 4.0), vec2(0.24, 4.0), vec2(-0.06, 2.0), vec2(0.04, 4.0), vec2(-0.30, 2.0));
-const vec2 LIT_TALL[6] = vec2[6](vec2(0.14, 3.0), vec2(-0.17, 3.0), vec2(0.07, 5.0), vec2(-0.12, 5.0), vec2(0.02, 2.0), vec2(-0.20, 1.0));
+const vec2 LIT_TALL[6] = vec2[6](vec2(0.14, 3.0), vec2(-0.12, 3.0), vec2(0.07, 5.0), vec2(-0.12, 5.0), vec2(0.02, 2.0), vec2(-0.20, 1.0));
 
 void town(vec2 P) {
   if (uStep < 1.6 || uStep > 4.4) return;

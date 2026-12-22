@@ -10,6 +10,40 @@ const ROWS = {
   marker: [384, 128],
 } as const;
 
+/** Blocky digits, so a number stays readable at a few characters tall. */
+const DIGITS: Record<string, string[]> = {
+  '0': ['###', '# #', '# #', '# #', '###'],
+  '1': [' # ', '## ', ' # ', ' # ', '###'],
+  '2': ['###', '  #', '###', '#  ', '###'],
+  '3': ['###', '  #', '###', '  #', '###'],
+  '4': ['# #', '# #', '###', '  #', '  #'],
+  '5': ['###', '#  ', '###', '  #', '###'],
+  '6': ['###', '#  ', '###', '# #', '###'],
+  '7': ['###', '  #', '  #', '  #', '  #'],
+  '8': ['###', '# #', '###', '# #', '###'],
+  '9': ['###', '# #', '###', '  #', '###'],
+  '.': [' ', ' ', ' ', ' ', '#'],
+};
+/** The marker row holds 32 by 5 blocks. */
+const BLOCK_W = LABEL_W / 32;
+const BLOCK_H = 25;
+
+/** Blocks across that the marker takes up. */
+export const markerWidth = (text: string) =>
+  [...text].reduce((sum, c) => sum + (DIGITS[c] ? DIGITS[c][0].length + 1 : 0), -1);
+
+function carve(ctx: CanvasRenderingContext2D, text: string, top: number) {
+  let left = 0;
+  for (const char of text) {
+    const rows = DIGITS[char];
+    if (!rows) continue;
+    rows.forEach((row, y) => [...row].forEach((cell, x) => {
+      if (cell === '#') ctx.fillRect((left + x) * BLOCK_W, top + y * BLOCK_H, BLOCK_W, BLOCK_H);
+    }));
+    left += rows[0].length + 1;
+  }
+}
+
 function fit(ctx: CanvasRenderingContext2D, text: string, [top, height]: readonly [number, number], spacing: string) {
   if (!text) return;
   ctx.save();
@@ -37,6 +71,6 @@ export function drawLabels(name: string, marker: string) {
   fit(ctx, name.toUpperCase(), ROWS.oneLine, '0px');
   fit(ctx, first, ROWS.first, '0px');
   fit(ctx, rest.join(' ') || first, ROWS.second, '0px');
-  fit(ctx, marker, ROWS.marker, '0px');
+  carve(ctx, marker, ROWS.marker[0]);
   return canvas;
 }

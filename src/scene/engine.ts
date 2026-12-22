@@ -1,6 +1,6 @@
 import { moonPhase } from '../lib/moon';
 import { meteorRequests } from '../lib/meteors';
-import { drawLabels } from './labels';
+import { drawLabels, markerWidth } from './labels';
 import { STOP_X, groundHeight, smoothstep, trailX } from './path';
 import { QUAD_VERT, SCENE_FRAG, TYPE_FRAG } from './shaders';
 
@@ -194,7 +194,8 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     const step = at;
     const wide = smoothstep(1.2, 1.5, aspect);
     // beside a text column the @ keeps to the open half of the screen
-    const lean = half * 0.36 * wide * smoothstep(0.25, 1, step);
+    // on a narrow one it stands a little left, so what lies ahead fits in view
+    const lean = half * (wide > 0 ? 0.36 * wide : -0.26 * (1 - smoothstep(0.75, 1.2, aspect))) * smoothstep(0.25, 1, step);
     const x = trailX(step);
     const groundY = ground * zoom;
     const headY = groundY + 0.03;
@@ -217,6 +218,7 @@ export function createScene(canvas: HTMLCanvasElement, options: SceneOptions): S
     gl.uniform1f(u.uGroundY, groundY);
     gl.uniform1f(u.uLift, lift * zoom);
     gl.uniform1f(u.uBuilt, options.windows);
+    gl.uniform1f(u.uMark, markerWidth(options.marker));
     gl.uniform2f(u.uCam, x - lean, groundHeight(x));
     gl.uniform2f(u.uHead, lean, headY);
     const m = new Float32Array(16).fill(-1);

@@ -29,7 +29,7 @@ export function Milestone({ item }: { item: AchievementItem }) {
           className="milestone-photo"
           aria-label={`View ${photos.length > 1 ? `${photos.length} photos` : 'photo'} for ${item.meta.title}`}
         >
-          <img src={cover.path} alt="" loading="lazy" className={award ? undefined : 'object-top'} />
+          <img src={cover.path} alt="" loading="lazy" />
           <span>{photos.length > 1 ? `[ ${photos.length} photos ]` : '[ view ]'}</span>
         </button>
       )}

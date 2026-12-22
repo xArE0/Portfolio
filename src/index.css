@@ -97,7 +97,7 @@
 @media (max-aspect-ratio: 5/4) {
   html {
     /* keeps keyboard focus below the scene */
-    scroll-padding-top: 45svh;
+    scroll-padding-top: 50svh;
   }
   .stop {
     @apply items-start pb-24;
@@ -105,17 +105,44 @@
   }
   .stop,
   .valley {
-    scroll-margin-top: -45svh;
+    scroll-margin-top: -50svh;
   }
   .panel {
     @apply max-w-xl;
     --cut: 0px;
     margin-inline: auto;
     background: rgb(6 8 20 / 0.93);
-    /* text slips under the scene instead of covering the @ */
-    mask: linear-gradient(transparent calc(var(--cut) - 1rem), #000 calc(var(--cut) + 0.6rem));
-    clip-path: inset(calc(var(--cut) - 1rem) -1rem -1rem -1rem);
   }
+  /* text slides away under a title bar instead of covering the @ */
+  .panel[data-cut] {
+    clip-path: inset(var(--cut) -1rem -1rem -1rem);
+  }
+  .panel .panel-bar {
+    @apply sticky z-10 flex h-10 items-center gap-3 whitespace-nowrap border-y border-dashed border-paper/40 bg-ink px-5 font-mono text-xs text-muted sm:px-8;
+    top: var(--line, 42svh);
+    margin: -1.25rem -1.25rem -1.25rem;
+    visibility: hidden;
+  }
+  /* a soft shadow below the bar, so lines pass under it */
+  .panel .panel-bar::after {
+    @apply pointer-events-none absolute inset-x-0 top-full h-5;
+    content: "";
+    background: linear-gradient(rgb(6 8 20 / 0.95), rgb(6 8 20 / 0));
+  }
+  .panel[data-stuck] .panel-bar {
+    visibility: visible;
+  }
+  @media (min-width: 640px) {
+    .panel .panel-bar {
+      margin: -2rem -2rem -0.5rem;
+    }
+  }
+}
+.panel-bar {
+  display: none;
+}
+.panel-bar span {
+  @apply text-lamp;
 }
 /* corners typed in, like a box drawn in text */
 .panel::before,
@@ -188,10 +215,10 @@
   @apply relative block w-full overflow-hidden border border-paper/20;
 }
 .milestone-photo img {
-  @apply h-44 w-full object-cover opacity-90 transition duration-500 hover:opacity-100;
+  @apply h-60 w-full bg-black/40 object-contain p-1.5 sm:h-80;
 }
 .milestone-photo span {
-  @apply absolute bottom-0 right-0 bg-ink/90 px-2.5 py-1.5 font-mono text-xs text-lamp;
+  @apply block border-t border-dashed border-paper/25 px-3 py-2.5 text-right font-mono text-xs text-lamp;
 }
 .project-window {
   @apply mr-1 text-lamp;

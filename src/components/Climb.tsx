@@ -52,11 +52,14 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
         return { top: (box?.top ?? 0) + y, bottom: (box?.bottom ?? 0) + y };
       });
       const line = Math.round(window.innerHeight * SCENE_SHARE);
+      document.documentElement.style.setProperty('--line', `${line}px`);
       let floor = Infinity;
       for (const card of cards) {
         const box = card.getBoundingClientRect();
         const cut = narrow.matches && scene ? Math.max(0, line - box.top) : 0;
         card.style.setProperty('--cut', `${Math.min(cut, box.height + 40)}px`);
+        card.toggleAttribute('data-cut', cut > 0);
+        card.toggleAttribute('data-stuck', cut > 16);
         if (!narrow.matches || box.top > window.innerHeight) continue;
         // the card pushes the trail up as it arrives, and lets it down once it has gone
         const past = Math.max(0, line - box.bottom);
