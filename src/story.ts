@@ -17,6 +17,8 @@ export type StopId = (typeof STOPS)[number]['id'];
 const PLACES: Record<string, StopId> = {
   iSprout: 'town',
   TechSprint_Hackathon: 'storm',
+  'ludo-arena': 'camp',
+  bagchal: 'camp',
   'portfolio-os': 'camp',
 };
 

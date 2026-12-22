@@ -12,8 +12,9 @@ export interface ProjectMeta {
   technologies?: string[];
   githubUrl?: string;
   liveUrl?: string;
+  playStoreUrl?: string;
   order?: number;
-  /** A short note beside the title, such as "In the making". */
+  /** A short note beside the title, such as "Coming soon". */
   status?: string;
   /** Drafts are kept in the repo but not shown on the site. */
   draft?: boolean;

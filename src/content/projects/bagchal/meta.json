@@ -1,0 +1,15 @@
+{
+  "name": "bagchal",
+  "title": "Bagchal",
+  "status": "Coming soon",
+  "description": "An online version of Nepal's tigers-and-goats board game, for Android, iOS and the web. The server checks every move and sends it to both players at once.",
+  "technologies": [
+    "Flutter",
+    "Dart",
+    "Node.js",
+    "TypeScript",
+    "WebSocket",
+    "MySQL"
+  ],
+  "order": 5
+}

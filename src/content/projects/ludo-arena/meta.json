@@ -1,0 +1,15 @@
+{
+  "name": "ludo-arena",
+  "title": "Ludo Arena",
+  "description": "A Ludo game for Android and the web. Play live with friends in private rooms, join tournaments, or pass and play on one phone.",
+  "technologies": [
+    "Flutter",
+    "Dart",
+    "PHP",
+    "MySQL",
+    "JavaScript"
+  ],
+  "liveUrl": "https://saipallabs.com/ludo/",
+  "playStoreUrl": "https://play.google.com/store/apps/details?id=com.ludoarena.ludo_arena",
+  "order": 4
+}
