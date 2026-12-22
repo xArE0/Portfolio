@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BRANCHES } from './branches';
+import { Branches } from './components/Branches';
 import { Climb } from './components/Climb';
 import { Job } from './components/Job';
 import { Milestone } from './components/Milestone';
 import { Project } from './components/Project';
 import { SayHello } from './components/SayHello';
+import { Screen } from './components/Screen';
 import { Stop } from './components/Stop';
 import { Timeline } from './components/Timeline';
 import { loadJobs } from './contentLoader';
+import { useBranch } from './lib/branch';
 import { CONTACT } from './lib/contact';
 import { launchMeteors } from './lib/meteors';
+import type { BranchSpot } from './scene/engine';
 import { kathmanduClock, useNow } from './lib/time';
 import { achievementsAt, projectsAt, STACK, STOPS, type StopId } from './story';
 
@@ -43,11 +48,25 @@ const projects = (stop: StopId) => projectsAt(stop).map(p => <Project key={p.id}
 
 export default function App() {
   const [stop, setStop] = useState(0);
+  const [hot, setHot] = useState(-1);
+  const [open, openBranch, closeBranch] = useBranch();
+  const tree = useRef<HTMLUListElement>(null);
   const rail = useRef<HTMLElement>(null);
   const { time, status } = kathmanduClock(useNow());
 
   const onProgress = useCallback((progress: number) => {
     rail.current?.style.setProperty('--at', String(progress / (STOPS.length - 1)));
+  }, []);
+
+  // the buttons ride on the drawn branches
+  const onTree = useCallback((spots: BranchSpot[], near: number) => {
+    const list = tree.current;
+    if (!list) return;
+    list.toggleAttribute('data-near', near > 0.8);
+    spots.forEach((spot, i) => {
+      const item = list.children[i] as HTMLElement | undefined;
+      item?.style.setProperty('translate', `${spot.x.toFixed(1)}px ${spot.y.toFixed(1)}px`);
+    });
   }, []);
 
   useEffect(() => {
@@ -82,7 +101,7 @@ export default function App() {
   return (
     <>
       <a href="#town" className="skip">Skip to projects</a>
-      <Climb onStop={setStop} onProgress={onProgress} />
+      <Climb onStop={setStop} onProgress={onProgress} onTree={onTree} hot={hot} paused={open !== null} />
 
       <header className="topbar">
         <a href="#top" className="topbar-name"><span aria-hidden="true">@ </span>{CONTACT.name}</a>
@@ -160,14 +179,25 @@ export default function App() {
             The inbox is checked daily and, yes, sometimes nightly.
           </p>
           <SayHello />
+          <a href="#tree" className="start">There’s a tree up here <span aria-hidden="true">↓</span></a>
           <footer>
             © {new Date().getFullYear()} {CONTACT.name}. Every scene is drawn in text, by code.{' '}
             <button type="button" onClick={() => launchMeteors(12)}>Make a wish *</button>
           </footer>
         </Stop>
+
+        <section id="tree" aria-labelledby="tree-title" className="tree">
+          <div className="tree-words">
+            <p className="kicker">The tree at the top</p>
+            <h2 id="tree-title" className="title">Pick a branch</h2>
+            <p>Every lamp opens something to play with.</p>
+          </div>
+          <Branches ref={tree} branches={BRANCHES} onHot={setHot} onOpen={openBranch} />
+        </section>
       </main>
 
       <Timeline stop={stop} bar={rail} />
+      {open && <Screen key={open.id} branch={open} onClose={closeBranch} />}
     </>
   );
 }

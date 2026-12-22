@@ -10,17 +10,17 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-export const SCENE_FRAG = `#version 300 es
+/** Colours, noise, the hour of the night, the sky and the mountains. */
+export const COMMON = `#version 300 es
 precision highp float;
 precision highp int;
 
 uniform vec2 uGrid;
-uniform float uAspect, uZoom, uTime, uStep, uIntro, uWind, uSpread, uMoon, uGroundY, uBuilt, uMark;
+uniform float uAspect, uZoom, uTime, uStep, uIntro, uWind, uSpread, uMoon, uGroundY;
 uniform float uLift;    // how far a text card has pushed the picture up
 uniform vec2 uCam;      // world position of the middle of the screen, on the trail
 uniform vec2 uHead;     // the @, in screen units
 uniform vec4 uMeteor[4]; // x, y, age, length
-uniform sampler2D uLabels;
 
 layout(location = 0) out vec4 outInk;   // rgb colour, a ink
 layout(location = 1) out vec4 outKind;  // r family, g direction or character
@@ -52,12 +52,6 @@ void put(vec3 c, float k, float f, float a) { col = c; ink = k; fam = f; arg = a
 void lay(vec3 c, float k, float f, float a, float o) {
   col = mix(col, c, o); ink = mix(ink, k, o);
   if (o > 0.5) { fam = f; arg = a; }
-}
-
-// Must match groundHeight() in path.ts.
-float ground(float x) {
-  return 0.15 * x - 0.16 * x * exp(-0.8 * x * x) + 0.045 * sin(x * 1.7 + 0.5) + 0.014 * sin(x * 4.3 + 1.0)
-    + 0.42 * smoothstep(12.2, 14.0, x) - 1.1 * max(0.0, x - 14.1);
 }
 
 // ---------- the hour ----------
@@ -223,6 +217,66 @@ void ridge(vec2 P, float par, float base, float amp, float seed, vec3 tone, floa
   put(c, 0.20 + 0.36 * leaf * (1.0 - tier) + 0.25 * s, STROKE, t < 0.0 ? RISE : FALL);
 }
 
+// ---------- weather ----------
+void weather(vec2 P) {
+  float amount = smoothstep(2.2, 3.0, uStep) * 0.62 + storm * 1.7;
+  vec2 cell = vec2(uAspect, 1.0) * uZoom / uGrid;
+  amount *= 1.0 - smoothstep(4.95, 5.6, uStep);
+  if (storm > 0.0) {
+    vec2 gust = vec2(P.x * 0.94 + P.y * 0.34, P.y * 0.94 - P.x * 0.34);
+    float f = fbm(gust * vec2(1.5, 5.5) + vec2(uTime * 0.75, uTime * 0.10) + 3.0 * n2(gust * 2.0 + uTime * 0.12));
+    float clear = smoothstep(0.05, 0.42, length((P - uHead - vec2(0.03, 0.05)) * vec2(0.75, 1.15)));
+    float fog = storm * smoothstep(0.30, 0.72, f) * mix(0.12, 1.0, clear);
+    vec3 fc = mix(vec3(0.120, 0.190, 0.300), vec3(0.620, 0.730, 0.860), smoothstep(0.35, 0.80, f));
+    fc = mix(fc, vec3(1.00, 0.74, 0.44), 0.55 * exp(-dot(P - uHead, P - uHead) * 9.0));
+    col = mix(col, fc, fog * 0.86);
+    ink = mix(ink, 0.16 + 0.62 * smoothstep(0.35, 0.8, f), fog);
+    if (fog > 0.30) { fam = f > 0.66 ? RAMP : STROKE; arg = f > 0.52 ? RISE : FLAT; if (fam == RAMP) ink *= 0.62; }
+  }
+  if (amount <= 0.0) return;
+  for (int i = 0; i < 5; i++) {
+    float z = float(i) / 4.0, dens = mix(26.0, 9.0, z);
+    vec2 fall = vec2((0.05 + 0.10 * uWind + 1.15 * storm) * (0.5 + z), 0.10 + 0.13 * z + 0.42 * storm);
+    vec2 q = P + vec2(uCam.x * (0.3 + 0.7 * z), uCam.y) + fall * uTime * vec2(1.0, 1.0);
+    q.x += 0.02 * sin(uTime * 0.9 + q.y * 7.0 + z * 9.0);
+    vec2 g = floor(q * dens), f = fract(q * dens) - 0.5;
+    float s = h2(g + z * 57.0);
+    if (s > amount * 0.42) continue;
+    vec2 o = (vec2(h2(g + 1.7), h2(g + 8.3)) - 0.5) * 0.7;
+    vec2 v = abs(f - o) / dens / cell;
+    float tail = storm > 0.05 ? mix(0.5, 2.6, storm * z) : 0.5;
+    if (storm > 0.05) { vec2 r = (f - o) / dens / cell; v = abs(vec2(r.x, r.y - r.x * 0.34)); }
+    if (v.x > tail || v.y > 0.5) continue;
+    float b = 0.40 + 0.60 * z, near = exp(-dot(P - uHead, P - uHead) * 14.0);
+    lay(mix(vec3(0.80, 0.90, 1.00), vec3(1.00, 0.84, 0.56), near), 0.22 + 0.70 * b, storm > 0.3 ? STROKE : DOT, storm > 0.3 ? (z > 0.4 ? RISE : FLAT) : 0.0, b);
+  }
+}
+
+const vec3 FLAG[5] = vec3[5](vec3(0.20, 0.46, 0.96), vec3(0.95, 0.95, 0.98), vec3(0.93, 0.24, 0.26), vec3(0.22, 0.74, 0.42), vec3(1.00, 0.80, 0.24));
+
+/** Hand over the finished cell. */
+void type() {
+  col = max(col, 0.0);
+  col /= max(1.0, max(col.r, max(col.g, col.b)));
+  outInk = vec4(col, sat(ink));
+  outKind = vec4(fam / 8.0, arg / 32.0, 0.0, 1.0);
+}
+`;
+
+export const SCENE_FRAG = COMMON + `
+uniform float uBuilt, uMark;
+uniform sampler2D uLabels;
+uniform vec2 uSlot[6];  // where the tree's branches end
+uniform vec3 uLamp[6];  // and the colour of the lamp on each
+uniform int uBranches, uHot;
+uniform float uWarm;
+
+// Must match groundHeight() in path.ts.
+float ground(float x) {
+  return 0.15 * x - 0.16 * x * exp(-0.8 * x * x) + 0.045 * sin(x * 1.7 + 0.5) + 0.014 * sin(x * 4.3 + 1.0)
+    + 0.42 * smoothstep(12.2, 14.0, x) - 1.1 * max(0.0, x - 14.34);
+}
+
 // ---------- 0 · Kathmandu at dusk ----------
 float label(vec2 p, vec2 at, vec2 size, float row) {
   vec2 k = (p - at) / size + 0.5;
@@ -366,17 +420,15 @@ void trail(vec2 w, vec2 P) {
 }
 
 // ---------- 1 · prayer flags and the stone ----------
-const int STRINGS = 7;
-const vec4 STRING[7] = vec4[7]( // x and height above the trail, at both ends
+const int STRINGS = 6;
+const vec4 STRING[6] = vec4[6]( // x and height above the trail, at both ends
   vec4(1.40, 0.22, 1.98, 0.46), vec4(1.98, 0.46, 2.94, 0.42), vec4(2.94, 0.42, 3.60, 0.20), vec4(1.60, 0.16, 2.94, 0.41),
-  vec4(8.60, 0.12, 9.02, 0.34), vec4(13.62, 0.16, 14.04, 0.31), vec4(14.04, 0.31, 14.42, 0.42));
-const vec3 FLAG[5] = vec3[5](vec3(0.20, 0.46, 0.96), vec3(0.95, 0.95, 0.98), vec3(0.93, 0.24, 0.26), vec3(0.22, 0.74, 0.42), vec3(1.00, 0.80, 0.24));
+  vec4(8.60, 0.12, 9.02, 0.34), vec4(13.60, 0.16, 14.125, 0.20));
 
 void flags(vec2 w, float L) {
   for (int i = 0; i < STRINGS; i++) {
     vec4 s = STRING[i];
     vec2 a = vec2(s.x, ground(s.x) + s.y), b = vec2(s.z, ground(s.z) + s.w);
-    if (i == 6) b.y = a.y + 0.03;
     float half0 = 0.0045;
     if (abs(w.x - a.x) < half0 && w.y < a.y + 0.012 && w.y > ground(a.x) - 0.01 && i != 3) put(vec3(0.36, 0.28, 0.27) * (0.8 + L), 0.7, STROKE, UP);
     if (abs(w.x - b.x) < half0 && w.y < b.y + 0.012 && w.y > ground(b.x) - 0.01 && i == 2) put(vec3(0.36, 0.28, 0.27) * (0.8 + L), 0.7, STROKE, UP);
@@ -662,38 +714,92 @@ void clouds(vec2 P, float hz) {
   lay(c, k, abs(n - n3) > 0.045 ? STROKE : k > 0.55 ? RAMP : DASH, n > n3 ? RISE : FLAT, o);
 }
 
-// ---------- weather ----------
-void weather(vec2 P) {
-  float amount = smoothstep(2.2, 3.0, uStep) * 0.62 + storm * 1.7;
-  vec2 cell = vec2(uAspect, 1.0) * uZoom / uGrid;
-  amount *= 1.0 - smoothstep(4.95, 5.6, uStep);
-  if (storm > 0.0) {
-    vec2 gust = vec2(P.x * 0.94 + P.y * 0.34, P.y * 0.94 - P.x * 0.34);
-    float f = fbm(gust * vec2(1.5, 5.5) + vec2(uTime * 0.75, uTime * 0.10) + 3.0 * n2(gust * 2.0 + uTime * 0.12));
-    float clear = smoothstep(0.05, 0.42, length((P - uHead - vec2(0.03, 0.05)) * vec2(0.75, 1.15)));
-    float fog = storm * smoothstep(0.30, 0.72, f) * mix(0.12, 1.0, clear);
-    vec3 fc = mix(vec3(0.120, 0.190, 0.300), vec3(0.620, 0.730, 0.860), smoothstep(0.35, 0.80, f));
-    fc = mix(fc, vec3(1.00, 0.74, 0.44), 0.55 * exp(-dot(P - uHead, P - uHead) * 9.0));
-    col = mix(col, fc, fog * 0.86);
-    ink = mix(ink, 0.16 + 0.62 * smoothstep(0.35, 0.8, f), fog);
-    if (fog > 0.30) { fam = f > 0.66 ? RAMP : STROKE; arg = f > 0.52 ? RISE : FLAT; if (fam == RAMP) ink *= 0.62; }
+// ---------- the tree on the summit, a rhododendron in flower ----------
+const float TREE = 14.14; // TREE_X in path.ts
+
+// distance to a limb that thins from a to b; the second value runs along it
+vec2 limb(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+  vec2 v = b - a; float t = sat(dot(p - a, v) / dot(v, v));
+  return vec2(length(p - a - v * t) - mix(ra, rb, t), t);
+}
+
+void tree(vec2 w) {
+  vec2 p = w - vec2(TREE, ground(TREE) - 0.012);
+  if (abs(p.x) > 0.52 || p.y > 0.86 || p.y < -0.05) return;
+  float sway = (uWind * 0.018 + 0.006 * sin(uTime * 1.1)) * p.y * p.y * 3.0;
+  p.x -= sway;
+  float sun = sat(0.5 + 0.9 * (p.x - 0.02) + 0.5 * (p.y - 0.4)); // light comes from behind, low on the right
+
+  // trunk and limbs
+  vec2 b1 = vec2(0.012, 0.12), b2 = vec2(-0.008, 0.24), b3 = vec2(0.016, 0.38);
+  float wood = min(limb(p, vec2(-0.012, -0.03), b1, 0.034, 0.024).x, min(limb(p, b1, b2, 0.024, 0.019).x, limb(p, b2, b3, 0.018, 0.010).x));
+  wood = min(wood, min(limb(p, vec2(-0.066, -0.02), vec2(0.0, 0.05), 0.006, 0.020).x, limb(p, vec2(0.060, -0.02), vec2(0.0, 0.045), 0.006, 0.020).x));
+  float crown = -1.0, tone = 0.0; int mine = -1; float close = 9.0;
+  for (int i = 0; i < 6; i++) {
+    vec2 tip = uSlot[i];
+    vec2 from = i < 2 ? b1 : i < 4 ? b2 : i == 4 ? b3 : b2;
+    vec2 elbow = mix(from, tip, 0.52) + vec2(tip.x * 0.18, -0.028);
+    wood = min(wood, min(limb(p, from, elbow, 0.015, 0.010).x, limb(p, elbow, tip, 0.010, 0.004).x));
+    wood = min(wood, limb(p, elbow, tip + vec2(-tip.x * 0.55, 0.055), 0.006, 0.003).x);
+    vec2 q = (p - tip - vec2(tip.x * 0.12, 0.030)) / vec2(0.100, 0.080);
+    float r = dot(q, q);
+    float leafy = 1.0 - r + 0.95 * (fbm(p * 17.0 + float(i) * 3.0) - 0.5);
+    if (leafy > crown) { crown = leafy; tone = q.y; }
+    if (i < uBranches && r < close) { close = r; mine = i; }
   }
-  if (amount <= 0.0) return;
-  for (int i = 0; i < 5; i++) {
-    float z = float(i) / 4.0, dens = mix(26.0, 9.0, z);
-    vec2 fall = vec2((0.05 + 0.10 * uWind + 1.15 * storm) * (0.5 + z), 0.10 + 0.13 * z + 0.42 * storm);
-    vec2 q = P + vec2(uCam.x * (0.3 + 0.7 * z), uCam.y) + fall * uTime * vec2(1.0, 1.0);
-    q.x += 0.02 * sin(uTime * 0.9 + q.y * 7.0 + z * 9.0);
-    vec2 g = floor(q * dens), f = fract(q * dens) - 0.5;
-    float s = h2(g + z * 57.0);
-    if (s > amount * 0.42) continue;
-    vec2 o = (vec2(h2(g + 1.7), h2(g + 8.3)) - 0.5) * 0.7;
-    vec2 v = abs(f - o) / dens / cell;
-    float tail = storm > 0.05 ? mix(0.5, 2.6, storm * z) : 0.5;
-    if (storm > 0.05) { vec2 r = (f - o) / dens / cell; v = abs(vec2(r.x, r.y - r.x * 0.34)); }
-    if (v.x > tail || v.y > 0.5) continue;
-    float b = 0.40 + 0.60 * z, near = exp(-dot(P - uHead, P - uHead) * 14.0);
-    lay(mix(vec3(0.80, 0.90, 1.00), vec3(1.00, 0.84, 0.56), near), 0.22 + 0.70 * b, storm > 0.3 ? STROKE : DOT, storm > 0.3 ? (z > 0.4 ? RISE : FLAT) : 0.0, b);
+  // fill the heart of the crown
+  vec2 q0 = (p - vec2(0.012, 0.46)) / vec2(0.175, 0.150);
+  crown = max(crown, 0.72 - dot(q0, q0) + 1.1 * (fbm(p * 15.0 + 31.0) - 0.5));
+
+  if (wood < 0.0) {
+    float bark = n2(vec2(p.x * 90.0, p.y * 26.0));
+    vec3 c = mix(vec3(0.150, 0.075, 0.120), vec3(0.520, 0.270, 0.240), bark * (0.35 + 0.65 * sun));
+    c = mix(c, vec3(1.00, 0.68, 0.42), 0.75 * smoothstep(-0.006, 0.0, wood) * sun);
+    put(c, 0.55 + 0.3 * bark, STROKE, abs(p.x) < 0.03 && p.y < 0.22 ? UP : p.x < 0.0 ? FALL : RISE);
+  }
+  if (crown > 0.10) {
+    float leaf = n2(p * vec2(95.0, 70.0) + vec2(sin(uTime * 1.3 + p.y * 20.0) * 0.35, 0.0));
+    float gap = smoothstep(0.10, 0.34, crown + 0.35 * (leaf - 0.5));
+    if (gap > 0.4) {
+      float lit = sat(0.25 + 0.45 * tone + 0.5 * (leaf - 0.4) + 0.35 * sun);
+      vec3 c = mix(vec3(0.040, 0.085, 0.100), vec3(0.270, 0.440, 0.230), lit);
+      c = mix(c, vec3(1.00, 0.74, 0.40), 0.55 * sun * smoothstep(0.42, 0.12, crown));
+      put(c, 0.42 + 0.42 * lit, leaf > 0.62 ? RAMP : STROKE, leaf > 0.45 ? RISE : FALL);
+      // heads of flowers, lali gurans red
+      vec2 g = p * vec2(27.0, 27.0), id = floor(g), f = fract(g) - 0.5;
+      vec2 o = (vec2(h2(id + 3.0), h2(id + 9.0)) - 0.5) * 0.5;
+      float bloom = length(f - o), open = h2(id + 21.0);
+      if (open > 0.40 && bloom < 0.42) {
+        float petal = 0.75 + 0.25 * cos(atan(f.y - o.y, f.x - o.x) * 5.0);
+        vec3 red = mix(vec3(0.780, 0.060, 0.170), vec3(1.000, 0.380, 0.420), sat(1.25 - bloom * 2.6) * petal);
+        red = mix(red, vec3(1.0, 0.66, 0.50), 0.40 * sun * smoothstep(0.2, 0.42, bloom));
+        put(red, 0.66 + 0.34 * (1.0 - bloom * 2.0), bloom < 0.13 ? DOT : RAMP, 0.0);
+      }
+    }
+  }
+
+  // a paper lamp hangs from every branch that opens something
+  for (int i = 0; i < 6; i++) {
+    if (i >= uBranches) break;
+    float hot = uHot == i ? uWarm : 0.0;
+    float swing = 0.010 * sin(uTime * 1.4 + float(i) * 2.1) * (1.0 + uWind);
+    vec2 at = uSlot[i], v = p - at; v.x -= swing * sat(-v.y * 12.0 + 0.4);
+    float r = 0.030 * (1.0 + 0.22 * hot), d = length(v * vec2(1.0, 0.86));
+    float glow = exp(-dot(v, v) * mix(330.0, 170.0, hot)) * (0.92 + 0.08 * sin(uTime * 3.0 + float(i) * 4.0));
+    vec3 tint = uLamp[i];
+    col += tint * glow * (0.50 + 0.45 * hot); ink = max(ink, glow * 0.75);
+    if (abs(v.x) < 0.0035 && v.y > r && v.y < r + 0.030) put(vec3(0.95, 0.80, 0.60), 0.6, STROKE, UP);
+    if (d < r) {
+      float k = d / r, rib = 0.80 + 0.20 * cos(v.x / r * 9.0);
+      put(mix(vec3(1.0, 0.98, 0.90), tint, smoothstep(0.15, 0.95, k)) * mix(1.0, rib, k), k > 0.80 ? 0.8 : 1.0, RAMP, 0.0);
+    } else if (d < r * 1.22) put(tint * 0.30, 0.35, STROKE, v.x * v.y > 0.0 ? FALL : RISE);
+  }
+
+  // petals on the wind
+  for (int i = 0; i < 7; i++) {
+    float s = float(i), t = fract(uTime * (0.045 + 0.012 * h1(s)) + h1(s + 5.0));
+    vec2 c = vec2(-0.10 + 0.34 * h1(s + 8.0) - 0.42 * t + 0.03 * sin(t * 19.0 + s), 0.50 - 0.52 * t);
+    if (length((p - c) * vec2(1.0, 0.8)) < 0.0055) put(vec3(1.0, 0.42, 0.46), 0.9, DOT, 0.0);
   }
 }
 
@@ -718,6 +824,7 @@ void main() {
   rooftops(P);
   town(P);
   pines(w);
+  tree(w);
   trail(w, P);
   stone(w, L);
   flags(w, L);
@@ -737,10 +844,7 @@ void main() {
   float shown = smoothstep(0.0, 0.5, uIntro * 1.5 - length((P - uHead) * vec2(0.6, 1.0)) * 0.7);
   col *= shown; ink *= shown;
 
-  col = max(col, 0.0);
-  col /= max(1.0, max(col.r, max(col.g, col.b)));
-  outInk = vec4(col, sat(ink));
-  outKind = vec4(fam / 8.0, arg / 32.0, 0.0, 1.0);
+  type();
 }`;
 
 export const TYPE_FRAG = `#version 300 es

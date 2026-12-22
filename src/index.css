@@ -84,8 +84,8 @@
   @apply flex min-h-svh scroll-mt-0 items-center px-3 pb-24 pt-20 sm:px-8;
   margin-bottom: 110vh;
 }
-.stop:last-child {
-  margin-bottom: 0;
+#summit {
+  margin-bottom: 70vh;
 }
 .stop-column {
   @apply mx-auto w-full max-w-7xl;
@@ -185,6 +185,7 @@
 .flags dd:nth-of-type(2n) { animation-delay: -1.3s; }
 .flags dd:nth-of-type(3n) { animation-delay: -2.6s; }
 [data-flag="blue"] { --cloth: #2a5bd0; --print: #fff; }
+[data-flag="sky"] { --cloth: #87ceeb; --print: #10142a; }
 [data-flag="white"] { --cloth: #f2f3f7; --print: #10142a; }
 [data-flag="red"] { --cloth: #c22c36; --print: #fff; }
 [data-flag="green"] { --cloth: #1a7443; --print: #fff; }
@@ -263,6 +264,178 @@
   @apply min-h-11 text-lamp underline-offset-4 hover:underline;
 }
 
+/* ---------- the tree on the summit ---------- */
+.tree {
+  @apply mx-auto flex min-h-svh w-full max-w-7xl flex-col justify-end px-5 pb-16 sm:px-8 lg:justify-center lg:pb-0;
+}
+.tree-words {
+  @apply space-y-3 self-center text-center text-[15px] text-paper border border-dashed border-paper/25 px-5 py-4 lg:max-w-sm lg:self-start lg:p-8 lg:text-left lg:text-lg;
+  background: rgb(6 8 20 / 0.84);
+}
+.tree-words .title {
+  @apply mt-0;
+}
+.branch {
+  @apply inline-flex min-h-11 items-center whitespace-nowrap border border-dashed border-paper/40 font-mono text-sm text-paper;
+}
+html:not(.no-scene) .branches li {
+  @apply invisible fixed left-0 top-0 z-20 opacity-0 transition-opacity duration-300;
+}
+html:not(.no-scene) .branches[data-near] li {
+  @apply visible opacity-100;
+}
+/* a lamp to press, with its name just below */
+html:not(.no-scene) .branch {
+  @apply h-16 w-16 justify-center border-0;
+  translate: -50% -50%;
+}
+html:not(.no-scene) .branch span {
+  @apply absolute top-[calc(50%+1.35rem)] border border-paper/30 bg-ink/85 px-2 py-0.5 text-[13px] transition-colors;
+}
+html:not(.no-scene) .branch:is(:hover, :focus-visible) span {
+  @apply border-lamp bg-lamp text-ink;
+}
+
+/* ---------- what a branch opens ---------- */
+.screen {
+  @apply fixed inset-0 z-50 overflow-hidden bg-ink font-mono text-paper;
+  animation: fade 260ms ease-out;
+  overscroll-behavior: none;
+}
+.screen canvas {
+  @apply absolute inset-0 h-full w-full;
+}
+.screen-bar {
+  @apply absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-2 text-[13px] sm:px-6 sm:pt-4;
+}
+.screen-bar button,
+.screen-button {
+  @apply inline-flex min-h-11 items-center gap-2 border border-dashed border-paper/40 bg-ink/80 px-3.5 text-[13px] text-paper transition-colors hover:border-lamp hover:text-lamp;
+}
+.screen-button.is-main {
+  @apply border-solid border-lamp bg-lamp px-5 text-[15px] font-medium text-ink hover:bg-paper hover:text-ink;
+}
+.screen-title {
+  @apply bg-ink/80 px-2 py-1 text-lamp;
+}
+.screen-card {
+  @apply absolute left-1/2 z-10 w-[min(21rem,calc(100vw-2rem))] -translate-x-1/2 space-y-3 border border-dashed border-paper/40 p-5 text-center text-sm leading-relaxed;
+  background: rgb(6 8 20 / 0.88);
+}
+.screen-card h2 {
+  @apply text-xl font-medium text-paper;
+}
+.screen-note {
+  @apply absolute inset-0 grid place-items-center px-8 text-center text-paper/85;
+}
+
+/* the slide */
+.slide {
+  @apply absolute inset-0 select-none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.slide-score {
+  @apply absolute inset-x-0 top-16 z-10 mx-auto flex w-fit gap-5 bg-ink/75 px-4 py-1.5 text-[15px] tabular-nums sm:top-5;
+}
+.slide-score b { @apply font-medium text-lamp; }
+.slide-score i { @apply not-italic text-lamp; }
+.slide-hearts { @apply text-[#ff6b7d]; }
+.slide-hearts s { @apply text-paper/30 no-underline; }
+.slide-place {
+  @apply pointer-events-none absolute inset-x-0 top-[30%] mx-auto w-fit bg-ink/70 px-3 py-1 text-base text-paper;
+  animation: pass 2.6s ease-out forwards;
+}
+.slide-card { top: 24%; }
+.slide-how { @apply flex flex-col text-[13px] text-muted; }
+.slide-best { @apply text-lamp; }
+@keyframes pass {
+  0% { opacity: 0; translate: 0 10px; }
+  15%, 70% { opacity: 1; translate: 0; }
+  100% { opacity: 0; translate: 0 -10px; }
+}
+
+/* bagchal */
+.bagchal-top {
+  @apply absolute inset-x-0 top-16 z-10 mx-auto w-fit max-w-[calc(100vw-1.5rem)] space-y-1 bg-ink/80 px-4 py-2 text-center text-sm sm:top-4;
+}
+.bagchal-count {
+  @apply flex justify-center gap-4 text-xs text-muted;
+}
+.bagchal-count b { @apply font-medium text-lamp; }
+.bagchal-points {
+  --gap: 0px;
+  @apply absolute left-1/2 z-10;
+}
+.bagchal-points button {
+  @apply absolute cursor-pointer rounded-full;
+  width: var(--gap);
+  height: var(--gap);
+  left: calc((var(--x) - 0.5) * var(--gap));
+  top: calc((var(--y) - 0.5) * var(--gap));
+  touch-action: manipulation;
+}
+.bagchal-points button:focus-visible {
+  outline-offset: -3px;
+}
+.bagchal-bottom {
+  @apply absolute inset-x-0 bottom-0 z-10 space-y-2 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-paper/85;
+}
+.bagchal-bottom p {
+  @apply mx-auto w-fit max-w-md bg-ink/75 px-3 py-1;
+}
+.bagchal-bottom div {
+  @apply flex flex-wrap justify-center gap-2;
+}
+.bagchal-bottom button { @apply px-3; }
+.bagchal-bottom [aria-pressed="true"] { @apply border-solid border-lamp text-lamp; }
+
+/* the sky of skills */
+[data-group="0"] { --hue: #9bd8ff; }
+[data-group="1"] { --hue: #ffcf85; }
+[data-group="2"] { --hue: #a9f5b1; }
+[data-group="3"] { --hue: #ffacca; }
+[data-group="4"] { --hue: #d3c4ff; }
+.stars-names p {
+  @apply pointer-events-none absolute left-0 top-0 whitespace-nowrap text-xs;
+  color: var(--hue);
+  text-shadow: 0 0 6px var(--color-ink), 0 0 3px var(--color-ink);
+}
+.stars-names p::before { content: "~ "; }
+.stars-names p::after { content: " ~"; }
+.stars-names p { margin: -2.6rem 0 0 -3rem; width: 6rem; text-align: center; }
+.stars-sky li {
+  @apply absolute left-0 top-0;
+}
+.stars-sky button {
+  @apply absolute flex h-11 min-w-16 items-end justify-center whitespace-nowrap text-[13px] text-paper;
+  translate: -50% -0.85rem;
+}
+.stars-sky span {
+  @apply bg-ink/60 px-1 leading-snug;
+}
+.stars-sky button:is([aria-pressed="true"], :hover) span { @apply bg-lamp text-ink; }
+.stars-note {
+  @apply absolute inset-x-0 bottom-0 z-10 mx-auto mb-[max(1.25rem,env(safe-area-inset-bottom))] w-fit max-w-[calc(100vw-1.5rem)] bg-ink/85 px-4 py-2.5 text-center text-sm;
+}
+.stars-note b { @apply font-medium text-lamp; }
+
+/* the line of flags */
+.cloths { @apply absolute inset-0; }
+.cloths li {
+  @apply absolute left-0 top-0 flex items-end justify-center pb-[8%] text-center;
+}
+.cloths p {
+  @apply flex w-[84%] flex-col gap-0.5 px-1 py-1.5 text-xs leading-tight sm:text-sm;
+  background: var(--cloth);
+  color: var(--print);
+}
+.cloths b { @apply text-[15px] font-semibold leading-tight sm:text-lg; }
+.is-plain ul { @apply flex h-full flex-wrap content-center justify-center gap-4 px-6; }
+.is-plain li { @apply static; }
+.is-plain .stars-names { @apply hidden; }
+.is-plain .stars-sky button { @apply static; translate: none; }
+
 /* ---------- timeline ---------- */
 .timeline {
   --at: 0;
@@ -292,8 +465,8 @@
 }
 .timeline-line {
   @apply absolute h-px bg-paper/30;
-  left: calc(100% / 14);
-  right: calc(100% / 14);
+  left: calc(100% / 16);
+  right: calc(100% / 16);
   top: calc(0.5rem + 8px);
 }
 .timeline-walker { @apply hidden; }
@@ -357,7 +530,10 @@
   @apply not-sr-only px-5 text-center font-mono text-5xl font-bold text-lamp sm:text-7xl;
 }
 .no-scene .valley { @apply justify-center mb-0; }
-.no-scene .stop { margin-bottom: 0; padding-top: 5rem; }
+.no-scene .stop, .no-scene #summit { margin-bottom: 0; padding-top: 5rem; }
+.no-scene .tree { min-height: 0; }
+.no-scene .branches { @apply mt-5 flex flex-wrap gap-3 pb-24; }
+.no-scene .branch { @apply bg-ink/70 px-4; }
 
 @keyframes fade {
   from { opacity: 0; }
@@ -366,7 +542,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .valley, .stop { margin-bottom: 30vh; }
+  .valley, .stop, #summit { margin-bottom: 30vh; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

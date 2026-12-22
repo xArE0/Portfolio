@@ -9,6 +9,7 @@ export const STOPS = [
   { id: 'storm', name: 'Storm' },
   { id: 'camp', name: 'Camp' },
   { id: 'summit', name: 'Summit' },
+  { id: 'tree', name: 'Tree' },
 ] as const;
 
 export type StopId = (typeof STOPS)[number]['id'];

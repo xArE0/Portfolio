@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { BRANCHES } from '../branches';
 import { CONTACT } from '../lib/contact';
-import { createScene, type Scene } from '../scene/engine';
+import { createScene, type BranchSpot, type Scene } from '../scene/engine';
 import { progressAt } from '../scene/path';
 import { projectsAt, stoneMark, STOPS } from '../story';
 
@@ -12,11 +13,16 @@ const SCENE_SHARE = 0.42;
 interface ClimbProps {
   onStop: (index: number) => void;
   onProgress: (progress: number) => void;
+  onTree: (spots: BranchSpot[], near: number) => void;
+  /** The branch to light up, or -1. */
+  hot: number;
+  paused: boolean;
 }
 
 /** The fixed scene behind the page. It is decoration: everything it shows is also real text. */
-export function Climb({ onStop, onProgress }: ClimbProps) {
+export function Climb({ onStop, onProgress, onTree, hot, paused }: ClimbProps) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<Scene | null>(null);
   const [failed, setFailed] = useState(false);
   const [life, setLife] = useState(0);
 
@@ -32,11 +38,14 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
         name: CONTACT.name,
         marker: stoneMark(),
         windows: projectsAt('town').length,
+        lamps: BRANCHES.map(b => b.lamp),
+        onTree,
         still: motion.matches,
       });
     } catch (error) {
       console.error(error);
     }
+    sceneRef.current = scene;
     if (!scene) {
       queueMicrotask(() => setFailed(true));
     }
@@ -92,8 +101,12 @@ export function Climb({ onStop, onProgress }: ClimbProps) {
       motion.removeEventListener('change', onMotion);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       scene?.destroy();
+      sceneRef.current = null;
     };
-  }, [onStop, onProgress, life]);
+  }, [onStop, onProgress, onTree, life]);
+
+  useEffect(() => sceneRef.current?.setHot(hot), [hot, life]);
+  useEffect(() => sceneRef.current?.setPaused(paused), [paused, life]);
 
   return failed ? null : <canvas ref={ref} aria-hidden="true" className="fixed inset-x-0 top-0 -z-10 h-lvh w-full" />;
 }

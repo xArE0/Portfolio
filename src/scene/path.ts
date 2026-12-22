@@ -1,7 +1,19 @@
 /** The trail the @ walks. x runs along the climb, 1 unit = one screen height. */
 
-export const STOP_X = [0, 2.4, 4.4, 6.6, 9.2, 11.5, 14] as const;
-export const SUMMIT_X = STOP_X[STOP_X.length - 1];
+export const STOP_X = [0, 2.4, 4.4, 6.6, 9.2, 11.5, 14, 14] as const;
+/** The stop at the top. After it the @ stays put and the tree comes closer. */
+export const SUMMIT = 6;
+
+/** The summit tree, and where its branches end, measured from the foot of the trunk. */
+export const TREE_X = 14.14;
+export const TREE_SLOTS = [
+  [-0.155, 0.3],
+  [0.15, 0.27],
+  [-0.115, 0.455],
+  [0.125, 0.43],
+  [0.01, 0.555],
+  [0.02, 0.38],
+] as const;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export const smoothstep = (a: number, b: number, v: number) => {
@@ -17,7 +29,7 @@ export function groundHeight(x: number) {
     0.045 * Math.sin(x * 1.7 + 0.5) +
     0.014 * Math.sin(x * 4.3 + 1) +
     0.42 * smoothstep(12.2, 14, x) -
-    1.1 * Math.max(0, x - 14.1)
+    1.1 * Math.max(0, x - 14.34)
   );
 }
 
