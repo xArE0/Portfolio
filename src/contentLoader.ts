@@ -13,6 +13,8 @@ export interface ProjectMeta {
   githubUrl?: string;
   liveUrl?: string;
   order?: number;
+  /** A short note beside the title, such as "In the making". */
+  status?: string;
   /** Drafts are kept in the repo but not shown on the site. */
   draft?: boolean;
 }
@@ -25,6 +27,15 @@ export interface AchievementMeta {
   order?: number;
 }
 
+export interface JobMeta {
+  title: string;
+  company: string;
+  /** Year or date, such as 2026 or 2026-07. Leave `end` out for a current job. */
+  start?: string;
+  end?: string;
+  order?: number;
+}
+
 export interface ContentItem<T> {
   id: string;
   meta: T;
@@ -33,6 +44,7 @@ export interface ContentItem<T> {
 
 export type ProjectItem = ContentItem<ProjectMeta>;
 export type AchievementItem = ContentItem<AchievementMeta>;
+export type JobItem = ContentItem<JobMeta>;
 
 const MEDIA_TYPES: Record<string, MediaFile['type']> = {
   png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image', avif: 'image',
@@ -93,16 +105,19 @@ const achievementMedia = import.meta.glob(
   { eager: true, import: 'default', query: '?url' },
 );
 
+const jobMeta = import.meta.glob<JobMeta>('./content/jobs/*/meta.json', { eager: true, import: 'default' });
+
 let projectsCache: ProjectItem[] | null = null;
 let achievementsCache: AchievementItem[] | null = null;
+let jobsCache: JobItem[] | null = null;
 
-/** Bare domains such as https://github.com or example.com are placeholders, not links. */
+/** example.com and a code host with no repository, such as https://github.com, are placeholders, not links. */
 export function realUrl(url?: string): string | undefined {
   if (!url) return undefined;
   try {
     const { hostname, pathname } = new URL(url);
     if (/(^|\.)example\.(com|org|net)$/.test(hostname)) return undefined;
-    if (pathname === '/' || pathname === '') return undefined;
+    if (/^(www\.)?(github|gitlab|bitbucket)\.(com|org)$/.test(hostname) && pathname === '/') return undefined;
     return url;
   } catch {
     return undefined;
@@ -114,3 +129,5 @@ export const loadProjects = () =>
 
 export const loadAchievements = () =>
   (achievementsCache ??= buildItems('content/achievements/', achievementMeta, achievementMedia));
+
+export const loadJobs = () => (jobsCache ??= buildItems('content/jobs/', jobMeta, {}));

@@ -1,4 +1,4 @@
-import { loadAchievements, loadProjects, type AchievementItem, type ProjectItem } from './contentLoader';
+import { loadAchievements, loadJobs, loadProjects, type AchievementItem, type ProjectItem } from './contentLoader';
 
 /** The stops of the climb, in order. Ids are also the page anchors. */
 export const STOPS = [
@@ -38,6 +38,7 @@ export const projectsAt = (stop: StopId) => loadProjects().filter(p => projectSt
 /** Years that a stop covers, for the timeline. */
 export function yearsAt(stop: StopId) {
   const years = [...new Set(achievementsAt(stop).map(yearOf))].filter((y): y is string => !!y).sort();
+  if (stop === 'camp' && loadJobs().some(j => !j.meta.end)) years.push('now');
   return years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : years[0];
 }
 

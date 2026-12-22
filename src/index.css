@@ -180,7 +180,8 @@
 .milestone .milestone-meta {
   @apply flex gap-4 font-mono text-xs text-muted;
 }
-.milestone-meta time {
+.milestone-meta time,
+.milestone-when {
   @apply font-medium text-lamp;
 }
 .milestone-photo {
@@ -194,6 +195,9 @@
 }
 .project-window {
   @apply mr-1 text-lamp;
+}
+.project-status {
+  @apply ml-3 whitespace-nowrap border border-dashed border-lamp/60 px-2 py-0.5 text-xs text-lamp;
 }
 .project-cover {
   @apply aspect-video w-full object-cover;

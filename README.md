@@ -34,10 +34,12 @@ Projects and achievements are found at build time:
 ```
 src/content/projects/<slug>/meta.json       + optional media
 src/content/achievements/<slug>/meta.json   + media (a `thumb.*` image is used as the cover)
+src/content/jobs/<slug>/meta.json
 ```
 
 Add a folder with a `meta.json` and rebuild; no code changes are needed. A new project lights another window in the town.
 A new achievement goes to the trail (2024 and earlier), the chautara (2025) or high camp (later). To choose the stop yourself, add its folder name to `PLACES` in `src/story.ts`.
 
-Project `meta.json` fields: `name`, `title`, `description`, `technologies`, `githubUrl`, `liveUrl`, `order`, `draft`.
-Set `"draft": true` to hide a project. Links to a bare domain (`https://github.com`) or `example.com` are treated as placeholders and not shown.
+Project `meta.json` fields: `name`, `title`, `description`, `technologies`, `githubUrl`, `liveUrl`, `order`, `status`, `draft`.
+Job `meta.json` fields: `title`, `company`, `start`, `end`, `order`. Leave `end` out for a current job; jobs show at high camp.
+Set `"draft": true` to hide a project. Links to `example.com` or to a code host with no repository (`https://github.com`) are treated as placeholders and not shown.

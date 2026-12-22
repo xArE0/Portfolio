@@ -502,7 +502,7 @@ void town(vec2 P) {
   vec2 lots[6]; float ons[6];
   for (int i = 0; i < 6; i++) { lots[i] = vec2(-99.0); ons[i] = 0.0; }
   for (int i = 0; i < lit; i++) {
-    float fi = float(i), r = 2.0 + mod(fi * 2.0, 5.0);
+    float fi = float(i), r = 1.0 + mod(fi * 2.0 + 1.0, 5.0);
     float at = uHead.x * (1.0 - par) + (mod(fi, 2.0) < 0.5 ? 0.19 : -0.17) * (1.0 + 0.5 * floor(fi * 0.5)) * mix(0.55, 1.0, uSpread);
     float l = floor(at / size.x + 0.37 * r);
     lots[i] = vec2(l, r);

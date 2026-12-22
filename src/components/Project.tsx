@@ -12,6 +12,7 @@ export function Project({ item }: { item: ProjectItem }) {
     <article className="project">
       <h3>
         <span className="project-window" aria-hidden="true">[■]</span> {meta.title ?? meta.name}
+        {meta.status && <span className="project-status">{meta.status}</span>}
       </h3>
       {cover && <img src={cover.path} alt="" loading="lazy" className="project-cover" />}
       <p>{meta.description}</p>
@@ -22,7 +23,7 @@ export function Project({ item }: { item: ProjectItem }) {
       )}
       {(live || github) && (
         <p className="project-links">
-          {live && <a href={live} target="_blank" rel="noreferrer">Visit <ArrowUpRight className="h-3.5 w-3.5" /></a>}
+          {live && <a href={live} target="_blank" rel="noreferrer" aria-label={`Visit ${meta.title ?? meta.name}`}>Visit <ArrowUpRight className="h-3.5 w-3.5" /></a>}
           {github && <a href={github} target="_blank" rel="noreferrer"><GithubIcon className="h-3.5 w-3.5" /> Source</a>}
         </p>
       )}

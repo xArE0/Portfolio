@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Climb } from './components/Climb';
+import { Job } from './components/Job';
 import { Milestone } from './components/Milestone';
 import { Project } from './components/Project';
 import { SayHello } from './components/SayHello';
 import { Stop } from './components/Stop';
 import { Timeline } from './components/Timeline';
+import { loadJobs } from './contentLoader';
 import { CONTACT } from './lib/contact';
 import { launchMeteors } from './lib/meteors';
 import { kathmanduClock, useNow } from './lib/time';
@@ -147,8 +149,9 @@ export default function App() {
             Outside of work I play games, read tech blogs and build things for fun.
             There’s an arcade glowing in this tent because an earlier version of this site had one.
           </p>
-          {projects('camp')}
+          {loadJobs().map(j => <Job key={j.id} item={j} />)}
           {milestones('camp')}
+          {projects('camp')}
         </Stop>
 
         <Stop id="summit" kicker="The summit, dawn" title="Say hello">
