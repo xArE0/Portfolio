@@ -482,6 +482,10 @@ float townHill(float x) {
   return uGroundY + 0.075 + 0.54 * exp(-pow((x - 0.16) / 0.80, 2.0)) + 0.030 * sin(x * 5.0 + 1.0) + 0.10 * smoothstep(0.6, 1.8, x) - 0.60 * smoothstep(3.25, 3.85, uStep);
 }
 
+// where the lit houses stand: x beside the @, and terrace. Narrow screens see lower terraces.
+const vec2 LIT_WIDE[6] = vec2[6](vec2(0.17, 1.0), vec2(-0.17, 4.0), vec2(0.24, 4.0), vec2(-0.06, 2.0), vec2(0.04, 4.0), vec2(-0.30, 2.0));
+const vec2 LIT_TALL[6] = vec2[6](vec2(0.14, 3.0), vec2(-0.17, 3.0), vec2(0.07, 5.0), vec2(-0.12, 5.0), vec2(0.02, 2.0), vec2(-0.20, 1.0));
+
 void town(vec2 P) {
   if (uStep < 1.6 || uStep > 4.4) return;
   float par = 0.82, x = P.x + (uCam.x - 6.6) * par;
@@ -495,6 +499,10 @@ void town(vec2 P) {
   vec3 night = mix(vec3(0.070, 0.105, 0.210), vec3(0.030, 0.045, 0.105), sat(e * 1.8));
   float scrub = fbm(vec2(x * 21.0, e * 40.0));
   put(night * (0.8 + 0.7 * scrub) + moonCol * 0.13 * smoothstep(0.02, 0.0, e), 0.16 + 0.30 * scrub, STROKE, scrub > 0.55 ? RISE : FALL);
+  // terraces, with a little snow lying along each edge
+  float step0 = fract(e * 15.0 + 1.1 * n1(x * 3.0) + 0.5 * n1(x * 9.0 + 20.0));
+  float ledge = smoothstep(0.16, 0.04, step0) * smoothstep(0.35, 0.65, n2(vec2(x * 7.0, floor(e * 15.0) * 3.0))) * smoothstep(0.02, 0.06, e);
+  lay(mix(col, vec3(0.300, 0.390, 0.640), 0.55), 0.40, DASH, 0.0, ledge);
 
   vec2 size = vec2(0.098, 0.080);
   float opened = smoothstep(2.40, 2.96, uStep), warm = 0.0;
@@ -502,14 +510,14 @@ void town(vec2 P) {
   vec2 lots[6]; float ons[6];
   for (int i = 0; i < 6; i++) { lots[i] = vec2(-99.0); ons[i] = 0.0; }
   for (int i = 0; i < lit; i++) {
-    float fi = float(i), r = 1.0 + mod(fi * 2.0 + 1.0, 5.0);
-    float at = uHead.x * (1.0 - par) + (mod(fi, 2.0) < 0.5 ? 0.19 : -0.17) * (1.0 + 0.5 * floor(fi * 0.5)) * mix(0.55, 1.0, uSpread);
+    vec2 spot = uAspect < 1.0 ? LIT_TALL[i] : LIT_WIDE[i];
+    float fi = float(i), r = spot.y, at = uHead.x * (1.0 - par) + spot.x;
     float l = floor(at / size.x + 0.37 * r);
     lots[i] = vec2(l, r);
     ons[i] = smoothstep(0.0, 0.35, opened * (1.05 + 0.25 * fi) - 0.25 * fi);
     float cx = (l + 0.5 - 0.37 * r) * size.x;
     vec2 v = vec2(x, P.y) - vec2(cx, townHill(cx) - (r + 0.65) * size.y);
-    warm += ons[i] * exp(-dot(v * vec2(0.8, 1.0), v * vec2(0.8, 1.0)) * 60.0);
+    warm += ons[i] * exp(-dot(v * vec2(0.8, 1.0), v * vec2(0.8, 1.0)) * 115.0);
   }
   float first = floor(e / size.y) - 2.0;
   for (int j = 0; j < 5; j++) {
@@ -519,10 +527,25 @@ void town(vec2 P) {
     float base = townHill(cx) - (row + 1.0) * size.y;
     vec2 f = vec2((x - cx) / size.x + 0.5, (P.y - base) / size.y);
     if (f.y < 0.0 || f.y > 1.05) continue;
-    float own = 0.0, mine = 0.0;
-    for (int i = 0; i < lit; i++) if (lots[i] == vec2(lot, row)) { own = ons[i]; mine = 1.0; }
+    float own = 0.0, mine = 0.0, close = 0.0;
+    for (int i = 0; i < lit; i++) {
+      if (lots[i] == vec2(lot, row)) { own = ons[i]; mine = 1.0; }
+      else if (abs(lots[i].y - row) < 1.5 && abs(cx - (lots[i].x + 0.5 - 0.37 * lots[i].y) * size.x) < size.x * 1.3) close = 1.0;
+    }
     float seed = h2(vec2(lot, row) + 13.0);
-    if (seed < 0.20 && mine < 0.5) continue;
+    // a few small hamlets, and room around the lit houses
+    float hamlet = smoothstep(0.50, 0.80, n2(vec2(cx * 4.2 + 3.0, row * 0.55 + 7.0)));
+    if (mine < 0.5 && (close > 0.5 || seed > 0.07 + 0.50 * hamlet)) {
+      float tall = 0.62 + 0.50 * h2(vec2(row, lot) + 21.0), t = f.y / tall;
+      float tx = f.x - 0.5 - 0.5 * (h2(vec2(lot, row) + 33.0) - 0.5);
+      if (h2(vec2(lot, row) + 47.0) > 0.62 || t > 1.0) continue;
+      float tier = fract(t * 4.0), wide = 0.30 * tall * (1.08 - t) * (1.2 - 0.6 * tier);
+      if (abs(tx) < wide) {
+        float lace = smoothstep(0.5, 0.0, tier) * h2(floor(gl_FragCoord.xy) + 9.0) * (tx < 0.0 ? 1.0 : 0.45);
+        put(mix(vec3(0.045, 0.125, 0.140), vec3(0.520, 0.680, 0.840), lace), 0.44 + 0.36 * lace, STROKE, tx < 0.0 ? RISE : FALL);
+      }
+      continue;
+    }
     float eave = 0.50 + 0.08 * h2(vec2(row, lot) + 3.0), roofLine = eave + 0.44 - abs(f.x - 0.5) * 0.92;
     float dim = 1.0 - 0.03 * row, left = f.x < 0.5 ? 1.0 : 0.0;
     if (f.y > eave - 0.04 && f.y < roofLine) {
@@ -536,8 +559,8 @@ void town(vec2 P) {
       if (g.x < 0.24 && g.x > 0.07 && g.y > 0.14 && g.y < 0.36) put(mix(vec3(0.020, 0.028, 0.075), vec3(1.00, 0.90, 0.58), own), mix(0.10, 1.0, own), RAMP, 0.0);
     }
   }
-  col += vec3(1.00, 0.56, 0.18) * warm * (0.16 + 0.75 * luma(col) + 0.10);
-  ink = max(ink, warm * 0.50);
+  col += vec3(1.00, 0.56, 0.18) * warm * (0.17 + 0.80 * luma(col));
+  ink = max(ink, warm * 0.46);
 }
 
 // ---------- 4 · wind-bent pines on the pass ----------

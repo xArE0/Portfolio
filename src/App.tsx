@@ -124,7 +124,7 @@ export default function App() {
         </Stop>
 
         <Stop id="town" kicker="The hillside town" title="The lit windows">
-          <p>Hundreds of dark houses. The lit windows are things I built.</p>
+          <p>A quiet hillside, almost everyone asleep. The lit windows are things I built.</p>
           {projects('town')}
           {milestones('town')}
         </Stop>
