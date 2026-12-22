@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Power, RotateCw, RefreshCw, Terminal, Image, SunMoon, Monitor } from 'lucide-react';
+import { Power, RotateCw, RefreshCw, Terminal, Image, SunMoon, Monitor, Zap } from 'lucide-react';
 
 import { APPS, VISIBLE_APPS, getApp } from './apps';
 import { SystemContext, ACCENTS, type SystemApi } from './system';
-import type { Effect, PowerAction, SoundType, WindowState } from './types';
+import type { Effect, PowerAction, SoundType, ToastKind, WindowState } from './types';
 import { useDeviceType } from './hooks/useDeviceType';
-import { usePersistentState } from './hooks/usePersistentState';
+import { readStored, usePersistentState } from './hooks/usePersistentState';
 import { playSound } from './lib/sound';
-import { WALLPAPERS, findWallpaper, wallpaperStyle } from './lib/wallpapers';
+import { DEFAULT_WALLPAPER, WALLPAPERS, findWallpaper, wallpaperStyle } from './lib/wallpapers';
+import { fetchGitHubActivity, timeAgo } from './lib/live';
 import { SECRETS, getFoundSecrets, onSecretUnlocked, unlockSecret } from './lib/secrets';
 
 import { Window } from './components/Window';
@@ -20,6 +21,7 @@ import { AppContent } from './components/AppContent';
 import { Toasts, type Toast } from './components/Toasts';
 import { MatrixRain } from './components/MatrixRain';
 import { ContextMenu, type MenuItem } from './components/ContextMenu';
+import { LiveWallpaper } from './components/LiveWallpaper';
 
 type Screen = 'boot' | 'desktop' | 'off' | 'restart' | 'bsod';
 type Panel = 'closed' | 'open' | 'closing';
@@ -33,6 +35,8 @@ declare global {
 const ROUTES: Record<string, string> = Object.fromEntries(
   APPS.filter(a => a.hash).map(a => [a.hash as string, a.id]),
 );
+
+const isDeepLink = (hash: string) => Boolean(ROUTES[hash]) || hash.startsWith('#certificate/');
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -56,7 +60,7 @@ const WindowsLogo = ({ className }: { className: string }) => (
 
 export default function App() {
   const deviceType = useDeviceType();
-  const [wallpaper, setWallpaper] = usePersistentState('wallpaper', 'profile');
+  const [wallpaper, setWallpaper] = usePersistentState('wallpaper', DEFAULT_WALLPAPER);
   const [darkMode, setDarkMode] = usePersistentState('darkMode', true);
   const [soundEnabled, setSoundEnabled] = usePersistentState('sound', true);
   const [accent, setAccent] = usePersistentState('accent', ACCENTS[0]);
@@ -83,6 +87,8 @@ export default function App() {
   const toastIdRef = useRef(0);
   const konamiRef = useRef(0);
   const soundRef = useRef(soundEnabled);
+  const welcomedRef = useRef(false);
+  const ambientRef = useRef(false);
 
   useEffect(() => {
     soundRef.current = soundEnabled;
@@ -153,11 +159,13 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [isIntroAnimating, screen]);
 
-  const notify = useCallback((title: string, body: string) => {
+  const notify = useCallback((title: string, body: string, kind?: ToastKind) => {
     const id = ++toastIdRef.current;
-    setToasts(prev => [...prev.slice(-2), { id, title, body }]);
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4500);
-  }, []);
+    // Secret toasts already get the unlock jingle.
+    if (kind && kind !== 'secret') play('notify');
+    setToasts(prev => [...prev.slice(-2), { id, title, body, kind }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 5500);
+  }, [play]);
 
   const dismissToast = useCallback((id: number) => setToasts(prev => prev.filter(t => t.id !== id)), []);
 
@@ -180,12 +188,12 @@ export default function App() {
 
   const openApp = useCallback((id: string) => {
     if (!getApp(id)) return;
-    play('beep');
+    play('open');
     bringToFront(id);
   }, [play, bringToFront]);
 
   const closeApp = useCallback((id: string) => {
-    play('beep');
+    play('close');
     setWindows(prev => prev.map(w => (w.id === id ? { ...w, isOpen: false, isMaximized: false } : w)));
     setActiveWindowId(curr => (curr === id ? null : curr));
     const hash = getApp(id)?.hash;
@@ -195,13 +203,13 @@ export default function App() {
   }, [play]);
 
   const minimizeWindow = (id: string) => {
-    play('beep');
+    play('minimize');
     setWindows(prev => prev.map(w => (w.id === id ? { ...w, isMinimized: true } : w)));
     setActiveWindowId(curr => (curr === id ? null : curr));
   };
 
   const maximizeWindow = (id: string) => {
-    play('beep');
+    play('click');
     setWindows(prev => prev.map(w => (w.id === id ? { ...w, isMaximized: !w.isMaximized } : w)));
   };
 
@@ -257,13 +265,13 @@ export default function App() {
   }, []);
 
   const toggleStartMenu = () => {
-    play('beep');
+    play('click');
     if (startMenu === 'open') closeStartMenu();
     else setStartMenu('open');
   };
 
   const toggleWidgets = () => {
-    play('beep');
+    play('click');
     if (widgets === 'open') closeWidgets();
     else setWidgets('open');
   };
@@ -324,6 +332,34 @@ export default function App() {
     }, 2500);
     return () => clearTimeout(timer);
   }, [screen]);
+
+  // Greet first-time-this-load visitors, unless they arrived via a deep link or opted out.
+  useEffect(() => {
+    if (screen !== 'desktop' || welcomedRef.current) return;
+    const timer = setTimeout(() => {
+      welcomedRef.current = true;
+      if (!isDeepLink(window.location.hash) && readStored('welcome.startup', true)) openApp('welcome');
+    }, 1100);
+    return () => clearTimeout(timer);
+  }, [screen, openApp]);
+
+  // One ambient notification per visit with whatever Avishek last did on GitHub.
+  useEffect(() => {
+    if (screen !== 'desktop' || ambientRef.current) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      fetchGitHubActivity().then(items => {
+        const latest = items[0];
+        if (!alive || !latest || ambientRef.current) return;
+        ambientRef.current = true;
+        notify('Latest on GitHub', `${latest.repo}: ${latest.action} · ${timeAgo(latest.time)}`, 'github');
+      }, () => {});
+    }, 18000);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [screen, notify]);
 
   useEffect(() => {
     console.log(
@@ -502,6 +538,7 @@ export default function App() {
         onContextMenu={e => {
           e.preventDefault();
           if ((e.target as HTMLElement).closest('[data-window]')) return;
+          play('click');
           const rect = e.currentTarget.getBoundingClientRect();
           setContextMenu({
             x: Math.max(0, Math.min(e.clientX - rect.left, rect.width - 220)),
@@ -509,6 +546,8 @@ export default function App() {
           });
         }}
       >
+        <LiveWallpaper kind={current.live} />
+
         {current.id === 'cyber-grid' && (
           <div
             style={{ backgroundImage: 'radial-gradient(circle, color-mix(in srgb, var(--color-win11-blue) 15%, transparent) 1px, transparent 1px)', backgroundSize: '24px 24px' }}
@@ -516,7 +555,7 @@ export default function App() {
           />
         )}
 
-        <main className="flex-1 relative p-4" style={{ zIndex: 1 }}>
+        <main data-desktop className="flex-1 relative p-4" style={{ zIndex: 1 }}>
           <div className="absolute top-4 left-4 bottom-16 flex flex-col flex-wrap content-start gap-2">
             {VISIBLE_APPS.map((app, idx) => (
               <button
@@ -525,6 +564,7 @@ export default function App() {
                   e.stopPropagation();
                   openApp(app.id);
                 }}
+                onMouseEnter={() => play('hover')}
                 className={`desktop-icon w-20 h-20 flex flex-col items-center justify-center rounded transition-all duration-150 border border-transparent hover:bg-white/10 hover:border-white/10 active:scale-95 group focus:bg-white/10 focus:border-white/20 ${
                   isIntroAnimating ? 'animate-slide-up' : ''
                 }`}
@@ -537,6 +577,23 @@ export default function App() {
               </button>
             ))}
           </div>
+
+          <button
+            onClick={e => {
+              e.stopPropagation();
+              openApp('summary');
+            }}
+            onMouseEnter={() => play('hover')}
+            className={`absolute top-4 right-4 flex items-center gap-2 pl-2.5 pr-3.5 py-1.5 rounded-full border text-[11px] font-medium glass-panel shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl ${
+              darkMode ? 'glass-panel-dark border-white/10 text-gray-100 hover:border-white/25' : 'glass-panel-light border-black/10 text-gray-800 hover:border-black/20'
+            } ${isIntroAnimating ? 'animate-slide-up' : ''}`}
+            style={{ animationDelay: '500ms' }}
+          >
+            <span className="w-5 h-5 rounded-full bg-win11-blue flex items-center justify-center">
+              <Zap size={11} className="text-white" />
+            </span>
+            Short on time? <span className="text-win11-blue font-semibold">Quick view</span>
+          </button>
 
           {windows.map(w => {
             const app = getApp(w.id)!;
@@ -551,6 +608,7 @@ export default function App() {
                 isActive={activeWindowId === w.id}
                 zIndex={w.zIndex}
                 darkMode={darkMode}
+                preferredSize={app.centered ? app : undefined}
                 onClose={() => closeApp(w.id)}
                 onMinimize={() => minimizeWindow(w.id)}
                 onMaximize={() => maximizeWindow(w.id)}

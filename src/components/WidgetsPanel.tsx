@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Cloud, Sun, CloudRain, GitBranch, Star, Zap, Quote, Code, Briefcase, Clock } from 'lucide-react';
+import { Cloud, Sun, Moon, CloudSun, CloudFog, CloudDrizzle, CloudRain, CloudSnow, CloudLightning, GitBranch, Star, Zap, Quote, Code, Briefcase, Clock, ExternalLink, type LucideIcon } from 'lucide-react';
+import { fetchGitHubActivity, fetchWeather, homeTime, timeAgo, useNow, useRemote, type WeatherKind } from '../lib/live';
+import { CONTACT } from '../lib/contact';
 
 interface WidgetsPanelProps {
   isOpen: boolean;
@@ -17,23 +19,24 @@ const devQuotes = [
   { text: "Programming isn't about what you know; it's about what you can figure out.", author: "Chris Pine" },
 ];
 
-const weatherStates = [
-  { icon: Sun, label: 'Sunny', temp: '28°C', color: '#f59e0b' },
-  { icon: Cloud, label: 'Cloudy', temp: '22°C', color: '#94a3b8' },
-  { icon: CloudRain, label: 'Rainy', temp: '19°C', color: '#3b82f6' },
-];
-
-const githubActivity = [
-  { repo: 'urbanfinder-web', action: 'Pushed 3 commits', time: '2h ago', branch: 'main' },
-  { repo: 'portfolio-os', action: 'Merged PR #14', time: '5h ago', branch: 'feat/animations' },
-  { repo: 'urbanfinder-backend', action: 'Released v2.1.0', time: '1d ago', branch: 'release' },
-  { repo: 'dotfiles', action: 'Updated config', time: '3d ago', branch: 'main' },
-];
+const WEATHER_ICONS: Record<WeatherKind, { icon: LucideIcon; color: string }> = {
+  clear: { icon: Sun, color: '#f59e0b' },
+  partly: { icon: CloudSun, color: '#fbbf24' },
+  cloudy: { icon: Cloud, color: '#94a3b8' },
+  fog: { icon: CloudFog, color: '#a1a1aa' },
+  drizzle: { icon: CloudDrizzle, color: '#60a5fa' },
+  rain: { icon: CloudRain, color: '#3b82f6' },
+  snow: { icon: CloudSnow, color: '#7dd3fc' },
+  storm: { icon: CloudLightning, color: '#a78bfa' },
+};
 
 export const WidgetsPanel: React.FC<WidgetsPanelProps> = ({ isOpen, isClosing, darkMode }) => {
   const [quoteIdx, setQuoteIdx] = useState(0);
-  const [weatherIdx] = useState(() => Math.floor(Math.random() * weatherStates.length));
   const [animateIntro, setAnimateIntro] = useState(true);
+  const visible = isOpen || isClosing;
+  const weather = useRemote(fetchWeather, visible);
+  const github = useRemote(fetchGitHubActivity, visible);
+  const now = useNow(30000);
 
   useEffect(() => {
     if (isOpen) {
@@ -56,8 +59,9 @@ export const WidgetsPanel: React.FC<WidgetsPanelProps> = ({ isOpen, isClosing, d
 
   if (!isOpen && !isClosing) return null;
 
-  const weather = weatherStates[weatherIdx];
-  const WeatherIcon = weather.icon;
+  const w = weather.status === 'ready' ? weather.data : null;
+  const { icon: WeatherIcon, color: weatherColor } = w ? (w.kind === 'clear' && !w.isDay ? { icon: Moon, color: '#c4b5fd' } : WEATHER_ICONS[w.kind]) : WEATHER_ICONS.cloudy;
+  const muted = darkMode ? 'text-gray-500' : 'text-gray-400';
   const quote = devQuotes[quoteIdx];
 
   const cardClass = `rounded-xl p-4 border transition-all duration-200 ${darkMode
@@ -82,21 +86,21 @@ export const WidgetsPanel: React.FC<WidgetsPanelProps> = ({ isOpen, isClosing, d
         <div className="flex items-center justify-between mb-3">
           <span className={`text-[10px] font-bold uppercase tracking-wider ${darkMode ? 'text-gray-500' : 'text-gray-400'
             }`}>
-            Weather — Kathmandu
+            Kathmandu, right now
           </span>
-          <Cloud size={12} className="text-gray-400" />
+          <span className={`text-[10px] font-mono ${muted}`} title="Avishek's local time">{homeTime(now)}</span>
         </div>
         <div className="flex items-center gap-4">
           <div
             className="w-14 h-14 rounded-xl flex items-center justify-center"
-            style={{ backgroundColor: weather.color + '15' }}
+            style={{ backgroundColor: weatherColor + '15' }}
           >
-            <WeatherIcon size={28} style={{ color: weather.color }} />
+            <WeatherIcon size={28} style={{ color: weatherColor }} className={weather.status === 'loading' ? 'animate-pulse' : ''} />
           </div>
           <div>
-            <div className="text-2xl font-bold">{weather.temp}</div>
+            <div className="text-2xl font-bold">{w ? `${w.temp}°C` : weather.status === 'loading' ? '—' : 'N/A'}</div>
             <div className={`text-[11px] ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-              {weather.label} • Feels like {parseInt(weather.temp) - 2}°C
+              {w ? `${w.label} • Feels like ${w.feels}°C` : weather.status === 'loading' ? 'Checking the sky…' : 'Weather is unavailable right now'}
             </div>
           </div>
         </div>
@@ -145,30 +149,46 @@ export const WidgetsPanel: React.FC<WidgetsPanelProps> = ({ isOpen, isClosing, d
           <GitBranch size={12} className="text-emerald-500" />
         </div>
         <div className="flex flex-col gap-2">
-          {githubActivity.map((item, idx) => (
-            <div
-              key={idx}
+          {github.status === 'loading' && [0, 1, 2].map(i => (
+            <div key={i} className={`h-8 rounded-lg animate-pulse ${darkMode ? 'bg-neutral-800/60' : 'bg-gray-100'}`} />
+          ))}
+          {github.status === 'ready' && github.data.slice(0, 5).map((item, idx) => (
+            <a
+              key={item.id}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
               className={`flex items-start gap-2.5 px-2 py-1.5 rounded-lg transition-colors ${darkMode ? 'hover:bg-neutral-800/60' : 'hover:bg-gray-50'
                 }`}
             >
-              <div className="mt-0.5">
-                <div className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-emerald-500' : (darkMode ? 'bg-neutral-600' : 'bg-gray-300')
+              <div className="mt-1">
+                <div className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-emerald-500 shadow-[0_0_6px_#10b981]' : (darkMode ? 'bg-neutral-600' : 'bg-gray-300')
                   }`} />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-1.5">
                   <span className="font-semibold text-[11px] truncate">{item.repo}</span>
-                  <span className={`text-[8px] px-1 py-0.5 rounded font-mono ${darkMode ? 'bg-neutral-800 text-gray-400' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                    {item.branch}
-                  </span>
+                  <span className={`text-[9px] shrink-0 ${muted}`}>{timeAgo(item.time)}</span>
                 </div>
-                <div className={`text-[10px] ${darkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-                  {item.action} • {item.time}
+                <div className={`text-[10px] truncate ${muted}`}>
+                  {item.action}{item.detail ? ` — ${item.detail}` : ''}
                 </div>
               </div>
-            </div>
+            </a>
           ))}
+          {((github.status === 'ready' && github.data.length === 0) || github.status === 'error') && (
+            <div className={`text-[11px] px-2 py-1 ${muted}`}>
+              {github.status === 'error' ? "Couldn't reach GitHub right now." : 'No public activity in the last 90 days.'}
+            </div>
+          )}
+          <a
+            href={CONTACT.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start flex items-center gap-1 px-2 text-[10px] text-win11-blue hover:underline"
+          >
+            View profile <ExternalLink size={10} />
+          </a>
         </div>
       </div>
       <div

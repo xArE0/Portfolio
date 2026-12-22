@@ -47,6 +47,27 @@ export function playSound(type: SoundType) {
         tone(ac, 220, now, 0.18, 0.12, 'square');
         tone(ac, 196, now + 0.2, 0.25, 0.12, 'square');
         break;
+      case 'open':
+        tone(ac, 587.33, now, 0.09, 0.06, 'triangle');
+        tone(ac, 880, now + 0.06, 0.14, 0.06, 'triangle');
+        break;
+      case 'close':
+        tone(ac, 880, now, 0.08, 0.05, 'triangle');
+        tone(ac, 523.25, now + 0.05, 0.12, 0.05, 'triangle');
+        break;
+      case 'minimize':
+        tone(ac, 700, now, 0.16, 0.05, 'sine', 280);
+        break;
+      case 'click':
+        tone(ac, 1200, now, 0.035, 0.04, 'triangle');
+        break;
+      case 'hover':
+        tone(ac, 2400, now, 0.025, 0.012, 'sine');
+        break;
+      case 'notify':
+        tone(ac, 1046.5, now, 0.35, 0.05, 'triangle');
+        tone(ac, 1318.5, now + 0.09, 0.45, 0.05, 'triangle');
+        break;
     }
   } catch {
     /* audio blocked */

@@ -10,6 +10,7 @@ interface WindowProps {
   isActive: boolean;
   zIndex: number;
   darkMode: boolean;
+  preferredSize?: { width: number; height: number };
   children: React.ReactNode;
   onClose: () => void;
   onMinimize: () => void;
@@ -48,6 +49,7 @@ export const Window: React.FC<WindowProps> = ({
   isActive,
   zIndex,
   darkMode,
+  preferredSize,
   children,
   onClose,
   onMinimize,
@@ -62,6 +64,7 @@ export const Window: React.FC<WindowProps> = ({
   const [shouldRender, setShouldRender] = useState(false);
   const wasMinimized = useRef(false);
   const rendered = useRef(false);
+  const placed = useRef(false);
 
   const dragStart = useRef({ x: 0, y: 0 });
   const positionStart = useRef({ x: 0, y: 0 });
@@ -74,6 +77,16 @@ export const Window: React.FC<WindowProps> = ({
     if (isOpen && !isMinimized) {
       rendered.current = true;
       later(() => {
+        if (preferredSize && !placed.current) {
+          placed.current = true;
+          const desktop = document.querySelector<HTMLElement>('[data-desktop]');
+          const areaW = desktop?.clientWidth ?? window.innerWidth;
+          const areaH = (desktop?.clientHeight ?? window.innerHeight) - TASKBAR_HEIGHT;
+          const width = Math.min(preferredSize.width, areaW - 24);
+          const height = Math.min(preferredSize.height, areaH - 24);
+          setSize({ width, height });
+          setPosition({ x: Math.round((areaW - width) / 2), y: Math.max(8, Math.round((areaH - height) / 2)) });
+        }
         setShouldRender(true);
         setAnimState(wasMinimized.current ? 'restoring' : 'opening');
         wasMinimized.current = false;
@@ -99,7 +112,7 @@ export const Window: React.FC<WindowProps> = ({
       }
     }
     return () => timers.forEach(clearTimeout);
-  }, [isOpen, isMinimized]);
+  }, [isOpen, isMinimized, preferredSize]);
 
   useEffect(() => {
     if (!interaction) return;

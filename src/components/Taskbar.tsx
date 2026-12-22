@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Volume2, VolumeX, Wifi, Battery, ChevronUp, LayoutGrid } from 'lucide-react';
+import { Search, Volume2, VolumeX, Wifi, Battery, ChevronUp, LayoutGrid, Sparkles } from 'lucide-react';
 import { useSystem } from '../system';
-import { unlockSecret } from '../lib/secrets';
+import { SECRETS, unlockSecret, useFoundSecrets } from '../lib/secrets';
+import { showSettingsTab } from '../lib/settingsNav';
+import { DesktopBuddy } from './DesktopBuddy';
 
 interface TaskbarProps {
   windows: Array<{
@@ -28,7 +30,8 @@ export const Taskbar: React.FC<TaskbarProps> = ({
   isStartOpen,
   darkMode,
 }) => {
-  const { soundEnabled, setSoundEnabled } = useSystem();
+  const { soundEnabled, setSoundEnabled, openApp, play } = useSystem();
+  const found = useFoundSecrets();
   const [time, setTime] = useState(() => new Date());
   const [binary, setBinary] = useState(false);
   const clicks = useRef({ count: 0, last: 0 });
@@ -70,6 +73,7 @@ export const Taskbar: React.FC<TaskbarProps> = ({
           <LayoutGrid size={16} />
         </button>
         <ChevronUp size={16} className={darkMode ? 'text-gray-400' : 'text-gray-600'} />
+        <DesktopBuddy darkMode={darkMode} />
       </div>
 
       <div className="flex items-center justify-center gap-1.5 h-full">
@@ -117,6 +121,20 @@ export const Taskbar: React.FC<TaskbarProps> = ({
       </div>
 
       <div className="absolute right-3 top-0 h-full flex items-center justify-end gap-3.5 pr-2 text-xs">
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            showSettingsTab('secrets');
+            openApp('settings');
+          }}
+          onMouseEnter={() => play('hover')}
+          className={`group relative hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full transition-colors duration-150 ${hover} ${text}`}
+          title="Secrets found"
+        >
+          <Sparkles key={found.length} size={13} className={`text-win11-blue ${found.length ? 'animate-secret-pop' : ''}`} />
+          <span className="font-mono text-[11px] tabular-nums">{found.length}/{SECRETS.length}</span>
+        </button>
+
         <button
           onClick={e => { e.stopPropagation(); setSoundEnabled(!soundEnabled); }}
           className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-full transition-colors duration-150 ${hover} ${text}`}

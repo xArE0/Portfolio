@@ -1,4 +1,4 @@
-import { FileText, Folder, Terminal, Settings, Share2, Trophy, Music, Trash2, Joystick, type LucideIcon } from 'lucide-react';
+import { FileText, Folder, Terminal, Settings, Share2, Trophy, Music, Trash2, Joystick, Zap, Hand, type LucideIcon } from 'lucide-react';
 
 export interface AppDef {
   id: string;
@@ -12,9 +12,13 @@ export interface AppDef {
   width: number;
   height: number;
   hidden?: boolean;
+  /** Open at width x height, centered, instead of the default cascade. */
+  centered?: boolean;
 }
 
 export const APPS: AppDef[] = [
+  { id: 'welcome', title: 'Welcome', label: 'Welcome', shortLabel: 'Welcome', Icon: Hand, color: 'text-sky-400', tile: 'from-sky-600 to-sky-400', hash: '#welcome', width: 660, height: 400, hidden: true, centered: true },
+  { id: 'summary', title: 'Quick View — Avishek Shrestha', label: 'Quick View', shortLabel: 'Quick View', Icon: Zap, color: 'text-yellow-300', tile: 'from-yellow-500 to-amber-400', hash: '#summary', width: 780, height: 620, centered: true },
   { id: 'notepad', title: 'biography.txt - Notepad', label: 'About Me', shortLabel: 'Notepad', Icon: FileText, color: 'text-amber-500', tile: 'from-amber-600 to-amber-400', hash: '#about', width: 780, height: 520 },
   { id: 'explorer', title: 'File Explorer', label: 'Projects', shortLabel: 'Files', Icon: Folder, color: 'text-yellow-500', tile: 'from-yellow-600 to-yellow-400', hash: '#projects', width: 880, height: 560 },
   { id: 'achievements', title: 'Achievements', label: 'Achievements', shortLabel: 'Trophies', Icon: Trophy, color: 'text-amber-400', tile: 'from-orange-600 to-orange-400', hash: '#achievements', width: 880, height: 560 },

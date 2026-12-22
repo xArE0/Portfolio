@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Laptop, Palette, Volume2, Info, Monitor, CheckCircle, RefreshCw, ArrowLeft, Sparkles, Lock, Check } from 'lucide-react';
 import { ACCENTS, useSystem } from '../../system';
 import { WALLPAPERS } from '../../lib/wallpapers';
 import { SECRETS, resetSecrets, useFoundSecrets } from '../../lib/secrets';
-
-type Tab = 'system' | 'personalization' | 'sound' | 'secrets' | 'about';
+import { onSettingsTab, takePendingTab, type SettingsTab as Tab } from '../../lib/settingsNav';
 
 const TABS: { id: Tab; label: string; Icon: typeof Laptop }[] = [
   { id: 'system', label: 'System', Icon: Laptop },
@@ -27,8 +26,16 @@ export const SettingsApp: React.FC = () => {
   const { darkMode, setDarkMode, wallpaper, setWallpaper, soundEnabled, setSoundEnabled, accent, setAccent, deviceType, play } = useSystem();
   const found = useFoundSecrets();
   const isMobile = deviceType === 'mobile';
-  const [showDetail, setShowDetail] = useState(false);
-  const [activeTab, setActiveTab] = useState<Tab>('personalization');
+  const [initialTab] = useState(takePendingTab);
+  const [showDetail, setShowDetail] = useState(initialTab !== null);
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab ?? 'personalization');
+
+  useEffect(() => onSettingsTab(() => {
+    const tab = takePendingTab();
+    if (!tab) return;
+    setActiveTab(tab);
+    setShowDetail(true);
+  }), []);
   const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'upToDate'>('idle');
 
   const card = `p-4 rounded-lg border ${darkMode ? 'bg-neutral-800/20 border-neutral-700' : 'bg-white border-gray-200'}`;
@@ -137,7 +144,7 @@ export const SettingsApp: React.FC = () => {
                     on={darkMode}
                     onClick={() => {
                       setDarkMode(!darkMode);
-                      play('beep');
+                      play('click');
                     }}
                   />
                 </div>
@@ -172,7 +179,7 @@ export const SettingsApp: React.FC = () => {
                     <Monitor size={14} className="text-win11-blue" />
                     <span>Background</span>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                     {WALLPAPERS.map(wp => {
                       const locked = (wp.secretsRequired ?? 0) > found.length;
                       return (
@@ -184,8 +191,11 @@ export const SettingsApp: React.FC = () => {
                             wallpaper === wp.id ? 'border-win11-blue ring-2 ring-win11-blue/30 scale-95' : 'border-transparent hover:border-gray-400'
                           } ${locked ? 'cursor-not-allowed' : ''}`}
                         >
-                          <div style={{ background: wp.background }} className={`w-full h-16 flex items-center justify-center ${locked ? 'grayscale blur-[2px]' : ''}`}>
+                          <div style={{ background: wp.background }} className={`relative w-full h-16 flex items-center justify-center ${locked ? 'grayscale blur-[2px]' : ''}`}>
                             {locked && <Lock size={16} className="text-white drop-shadow" />}
+                            {wp.live && !locked && (
+                              <span className="absolute top-1 right-1 px-1 rounded text-[8px] font-bold tracking-wider bg-black/50 text-white">LIVE</span>
+                            )}
                           </div>
                           <div className={`p-2 w-full text-center font-medium text-[10px] ${darkMode ? 'bg-neutral-800' : 'bg-gray-100'}`}>
                             {locked ? `${found.length}/${wp.secretsRequired} secrets` : wp.name}

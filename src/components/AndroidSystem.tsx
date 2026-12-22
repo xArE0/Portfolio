@@ -5,6 +5,7 @@ import { useSystem } from '../system';
 import { findWallpaper, wallpaperStyle } from '../lib/wallpapers';
 import type { WindowState } from '../types';
 import { AppContent } from './AppContent';
+import { LiveWallpaper } from './LiveWallpaper';
 
 interface AndroidSystemProps {
   windows: WindowState[];
@@ -44,21 +45,21 @@ export const AndroidSystem: React.FC<AndroidSystemProps> = ({ windows, activeWin
   };
 
   const handleHome = () => {
-    play('beep');
+    play('click');
     setIsAppDrawerOpen(false);
     setIsRecentsOpen(false);
     setActiveWindowId(null);
   };
 
   const handleBack = () => {
-    play('beep');
+    play('click');
     if (isAppDrawerOpen) setIsAppDrawerOpen(false);
     else if (isRecentsOpen) setIsRecentsOpen(false);
     else setActiveWindowId(null);
   };
 
   const handleRecents = () => {
-    play('beep');
+    play('click');
     setIsAppDrawerOpen(false);
     setIsRecentsOpen(!isRecentsOpen);
   };
@@ -76,6 +77,8 @@ export const AndroidSystem: React.FC<AndroidSystemProps> = ({ windows, activeWin
         darkMode ? 'text-white' : 'text-gray-900'
       }`}
     >
+      <LiveWallpaper kind={current.live} />
+
       <header className="w-full h-7 flex items-center justify-between px-6 text-[11px] font-semibold tracking-wider bg-black/10 backdrop-blur-[2px] z-50 text-white">
         <div>{time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: false })}</div>
         <div className="flex items-center gap-3.5">
