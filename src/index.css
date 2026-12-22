@@ -41,7 +41,7 @@
 /* ---------- top bar ---------- */
 .topbar {
   @apply fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 px-4 py-3 font-mono text-[13px] sm:px-8 sm:py-4;
-  background: linear-gradient(rgb(6 8 20 / 0.82), rgb(6 8 20 / 0));
+  background: linear-gradient(rgb(6 8 20 / 0.97) 62%, rgb(6 8 20 / 0));
 }
 .topbar a {
   @apply inline-flex min-h-11 items-center;
